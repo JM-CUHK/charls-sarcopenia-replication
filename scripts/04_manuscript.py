@@ -137,6 +137,13 @@ def main():
     # ------------------------------------------------------------ Table 2
     hdr2 = ["", "N", "Model 1", "Model 2", "Model 3", "Model 4"]
     rows2, style2 = [], []
+    stage_order = ("0-40 y", "41-65 y", ">65 y", "Any stage")
+    model_ns = [int(est[("M4", "Sarcopenia", stage)]["n"]) for stage in stage_order]
+    if len(set(model_ns)) == 1:
+        sample_note = f"Each Model 4 sarcopenia estimate used {model_ns[0]:,} participants."
+    else:
+        sample_note = "Model 4 sample sizes for sarcopenia: " + ", ".join(
+            f"{stage} (n = {size:,})" for stage, size in zip(stage_order, model_ns)) + "."
     for r in D["t2"]:
         lab = r["grp"] if r["grp"] else r["label"]
         if r["grp"]:
@@ -262,10 +269,10 @@ def main():
                     "activity, for at least one year. Those who answered affirmatively reported the "
                     "life stage at which the behaviour occurred, from childhood to the present. The "
                     "seven stages were grouped into young adulthood (&#8804;40 years), middle "
-                    "adulthood (41&#8211;65 years) and later life (>65 years). Participants who "
-                    "reported none of the behaviours were classified as never regularly active and "
-                    "served as the reference group; a further category identified anyone active at "
-                    "any stage.",
+                    "adulthood (41&#8211;65 years) and later life (>65 years). Participants could "
+                    "report more than one stage. The any-stage indicator recorded whether they "
+                    "endorsed the activity item. Among respondents to the behaviour question, "
+                    "those who did not endorse that item were classified as PA (Never).",
                 ],
             },
             {
@@ -311,8 +318,11 @@ def main():
                     "adjustment: Model 1 was unadjusted; Model 2 was adjusted for age and sex; "
                     "Model 3 was additionally adjusted for residence, education, expenditure and "
                     "marital status; and Model 4 was additionally adjusted for smoking, alcohol "
-                    "consumption and sleep duration. Each life stage was entered as a binary "
-                    "indicator against the never-active reference group, and the analysis was "
+                    "consumption and sleep duration. Each exposure was fitted separately. "
+                    "For each age stage, participants reporting activity at that stage were "
+                    "compared with those who did not report it there, regardless of activity "
+                    "at other stages. The any-stage model compared ever with never reporting "
+                    "the activity. The analysis was "
                     "repeated for low muscle mass, low muscle strength, low physical performance, "
                     "possible sarcopenia and sarcopenia. Odds ratios with 95% confidence intervals "
                     "were reported, and a two-sided P value below 0.05 was considered statistically "
@@ -363,10 +373,8 @@ def main():
     sections.append({
         "heading": "Association between life-course physical activity and sarcopenia",
         "paras": [
-            "Table 2 presents the odds ratios for each outcome across the four models. In the "
-            "unadjusted model, activity at every life stage was associated with lower odds of low "
-            "muscle mass, low muscle strength and sarcopenia, and these associations were attenuated "
-            "but persisted after adjustment. In the fully adjusted model, activity at any life "
+            "Table 2 presents the odds ratios for each outcome across the four models. "
+            "In the fully adjusted model, activity at any life "
             "stage was associated with lower odds of sarcopenia (OR = %s), low muscle mass "
             "(OR = %s), low muscle strength (OR = %s) and low physical performance (OR = %s), but not "
             "with possible sarcopenia (OR = %s)."
@@ -376,7 +384,7 @@ def main():
             "muscle strength (OR = %s) and low physical performance (OR = %s). Activity in later "
             "life showed a similar pattern for sarcopenia (OR = %s). Activity in young adulthood was "
             "not associated with sarcopenia (OR = %s), although the confidence interval was wide "
-            "because few participants reported activity confined to that period. Fig. 1 shows the "
+            "and few participants reported activity during that period. Fig. 1 shows the "
             "unadjusted and fully adjusted estimates for all five outcomes side by side."
             % (p_mid, p_mid_lmm, p_mid_lms, p_mid_lmp, p_old, p_young),
         ],
@@ -389,26 +397,23 @@ def main():
             "row_style": style2,
             "html": True,
             "note": "CI, confidence interval; LMM, low muscle mass; LMP, low physical performance; "
-                    "LMS, low muscle strength; PA, physical activity. <sup>a</sup>Reference group for "
-                    "all models. <sup>b</sup>Model 1 unadjusted; Model 2 adjusted for age and sex; "
+                    "LMS, low muscle strength; PA, physical activity. <sup>a</sup>Age-stage groups can "
+                    "overlap. Each stage is compared with all participants who did not report activity "
+                    "at that stage. PA (Never) is the reference only for PA (Any stage). "
+                    "Model 1 unadjusted; Model 2 adjusted for age and sex; "
                     "Model 3 additionally adjusted for residence, education, per capita expenditure "
                     "and marital status; Model 4 additionally adjusted for smoking, alcohol "
                     "consumption and sleep duration. <sup>c</sup>Components of the sarcopenia "
-                    "definition. N is the number of participants in each physical activity group for "
-                    "the group rows and the number with the outcome for the outcome rows.",
+                    "definition. N is the number of participants in each group of the full cohort "
+                    "(n = 6,635), or the number with the outcome. " + sample_note,
         },
         "figure": {
             "label": "Fig. 1",
             "path": "results/fig1_forest.png",
-            "caption": "Forest plot of the association between physical activity at different "
-                       "life stages and sarcopenia risk. PA (Never), participants never "
-                       "regularly active, the reference group; PA (0&#8211;40), PA (41&#8211;65) "
-                       "and PA (> 65), activity confined to that life stage; PA (Ever), activity "
-                       "at any stage. Unadjusted, Model 1; Adjusted, Model 4 (age, sex, "
-                       "residence, education, expenditure, marital status, smoking, alcohol and "
-                       "sleep). LMM, LMP and LMS denote low muscle mass, low physical performance "
-                       "and low muscle strength. Squares, unadjusted; diamonds, adjusted; "
-                       "horizontal lines, 95% CI; dotted line, odds ratio of 1.",
+            "caption": "Odds ratios and 95% confidence intervals for sarcopenia and related outcomes. "
+                       "Each age-stage estimate contrasts activity reported versus not reported at that "
+                       "stage; only the any-stage estimate compares ever with never. N is full-cohort "
+                       "group size, not the fitted 6,230 (Table 2).",
         },
     })
 

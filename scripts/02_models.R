@@ -103,7 +103,7 @@ n_grp  <- function(xn) sum(d[[xn]] == 1)
 
 blk <- list(); push <- function(...) blk[[length(blk) + 1]] <<- data.frame(..., stringsAsFactors = FALSE)
 push(grp = "PA (Never)a", label = "", N = sum(d$pa_raw == 0),
-     M1 = "1.00 (Ref)", M2 = "1.00 (Ref)", M3 = "1.00 (Ref)", M4 = "1.00 (Ref)", style = "grp")
+     M1 = "", M2 = "", M3 = "", M4 = "", style = "grp")
 for (xn in names(expos)) {
   push(grp = sprintf("PA (%s)a", expos[[xn]]), label = "", N = n_grp(xn),
        M1 = "", M2 = "", M3 = "", M4 = "", style = "grp")

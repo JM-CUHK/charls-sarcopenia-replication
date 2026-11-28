@@ -8,12 +8,21 @@
 # Outputs: results/fig1_forest.png, results/fig_forest_vs_published.png
 # =============================================================================
 
+args <- commandArgs(trailingOnly = TRUE)
+ROOT <- if (length(args) >= 1) args[1] else "F:/CHARLS/sarcopenia_replicate"
+project_plot <- file.path(ROOT, "scripts", "08_forest_plots.R")
+if (file.exists(project_plot)) {
+  if (.Platform$OS.type == "windows" && !isTRUE(l10n_info()[["UTF-8"]])) {
+    invisible(Sys.setlocale("LC_CTYPE", "English_United States.utf8"))
+  }
+  setwd(ROOT)
+  source(file.path("scripts", "08_forest_plots.R"), encoding = "UTF-8")
+  render_manuscript_forests()
+  quit(status = 0L)
+}
 suppressPackageStartupMessages({
   library(dplyr); library(ggplot2); library(patchwork)
 })
-
-args <- commandArgs(trailingOnly = TRUE)
-ROOT <- if (length(args) >= 1) args[1] else "F:/CHARLS/sarcopenia_replicate"
 RES  <- file.path(ROOT, "results")
 
 long <- read.csv(file.path(RES, "models_long.csv"))
@@ -86,14 +95,11 @@ YLIM <- c(0.2, max(lab_df$y) + 1.6)
 forest_panel <- function(df, or, lo, hi, shape, title, show_legend = FALSE) {
   d <- df[!is.na(df[[or]]), ]
   d$col <- d$exp_key
-  ref <- lab_df[grepl("Never", lab_df$lab), ]
   ggplot(d, aes(y = y)) +
     geom_vline(xintercept = 1, linetype = 3, colour = "grey35", linewidth = 0.3) +
     geom_errorbar(aes(xmin = .data[[lo]], xmax = .data[[hi]], colour = col),
                   orientation = "y", width = 0, linewidth = 0.42) +
     geom_point(aes(x = .data[[or]], colour = col), shape = shape, size = 1.35) +
-    geom_text(data = ref, aes(x = 0.55, y = y, label = "1.00 (Reference)"),
-              size = 2.05, family = "serif") +
     scale_colour_manual(values = COL, name = "Group",
                         labels = c("PA (0\u201340)", "PA (41\u201365)",
                                    "PA (> 65)", "PA (Ever)")) +
