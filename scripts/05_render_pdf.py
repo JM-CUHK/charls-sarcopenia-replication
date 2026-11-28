@@ -23,9 +23,20 @@ import tempfile
 from pathlib import Path
 
 CHROME_CANDIDATES = [
+    # Windows
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    # macOS
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    # Linux
+    "/usr/bin/google-chrome",
+    "/usr/bin/google-chrome-stable",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+    "/snap/bin/chromium",
 ]
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
@@ -37,10 +48,19 @@ def esc(s):
 
 
 def find_chrome():
+    override = os.environ.get("CHROME_PATH", "").strip()
+    if override:
+        if os.path.exists(override):
+            return override
+        raise SystemExit(
+            "CHROME_PATH is set to %r but that file does not exist." % override)
     for c in CHROME_CANDIDATES:
         if os.path.exists(c):
             return c
-    raise SystemExit("Chrome/Edge not found; cannot render PDF.")
+    raise SystemExit(
+        "Chrome/Edge not found; cannot render the PDF.\n"
+        "Install Chrome, or point CHROME_PATH at an existing Chrome/Edge binary.\n"
+        "Steps 0-4 do not need a browser; only this last one does.")
 
 
 def author_block(ms):

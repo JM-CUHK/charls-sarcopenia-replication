@@ -14,7 +14,9 @@ charls_raw <- function() {
   if (nzchar(p) && dir.exists(p)) return(normalizePath(p, winslash = "/"))
   cand <- c("F:/CHARLS", "C:/CHARLS", "D:/CHARLS", "E:/CHARLS",
             file.path(getwd(), "CHARLS"), file.path(getwd(), "..", "CHARLS"),
-            "/data/CHARLS", path.expand("~/CHARLS"))
+            "/data/CHARLS", "/mnt/data/CHARLS",
+            path.expand("~/CHARLS"), path.expand("~/Documents/CHARLS"),
+            path.expand("~/Desktop/CHARLS"), path.expand("~/Downloads/CHARLS"))
   hit <- cand[dir.exists(cand)]
   if (length(hit)) return(normalizePath(hit[1], winslash = "/"))
   stop("Cannot locate the raw CHARLS folder. Set CHARLS_RAW first ",

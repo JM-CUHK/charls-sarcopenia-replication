@@ -34,9 +34,10 @@ logistic 回归 → 森林图 → BMC 双栏稿件 PDF」全链路，每一步�
 不需要 PowerShell、不需要知道什么是环境变量：
 
 > 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
-> 下载 main 分支的 zip，解压后把目录改名为 `charls-sarcopenia-replication`，
-> 放到 `~/.workbuddy/skills/` 下（Windows 是 `C:\Users\<用户名>\.workbuddy\skills\`），
-> 确认该目录下直接有 `SKILL.md`，最后告诉我装好了。
+> 下载 main 分支的 zip，解压后把顶层目录改名为 `charls-sarcopenia-replication`，
+> 移到 WorkBuddy 技能目录（**按你所在系统判断**：macOS/Linux 是 `~/.workbuddy/skills/`，
+> Windows 是 `%USERPROFILE%\.workbuddy\skills\`），确认该目录下直接有 `SKILL.md`，
+> 最后告诉我要新开一个对话才会生效。
 
 装完后**关掉那个对话、新开一个**，技能才会被加载。
 
@@ -129,8 +130,12 @@ export CHARLS_RAW=/path/to/CHARLS
 ```
 
 不设也能跑：脚本会依次探测 `F:/CHARLS`、`C:/CHARLS`、`D:/CHARLS`、`E:/CHARLS`、
-`./CHARLS`、`../CHARLS`、`/data/CHARLS`、`~/CHARLS`，命中第一个就用。全都没命中时会给出
-明确的报错，告诉你该设哪个变量。**换机器只需设一次 `CHARLS_RAW`，不用改任何一行代码。**
+`./CHARLS`、`../CHARLS`、`/data/CHARLS`、`/mnt/data/CHARLS`、`~/CHARLS`、
+`~/Documents/CHARLS`、`~/Desktop/CHARLS`、`~/Downloads/CHARLS`，命中第一个就用。
+全都没命中时会给出明确的报错，告诉你该设哪个变量。
+**换机器只需设一次 `CHARLS_RAW`，不用改任何一行代码。**
+
+上面那段 `setx` / `export` 是给你自己看原理的；用 WorkBuddy 时不用敲，它会替你做。
 
 ---
 
@@ -189,6 +194,18 @@ export CHARLS_RAW=/path/to/CHARLS
 复现报告里应当如实写出，不要替原文圆场。
 
 ---
+
+## 跨平台说明
+
+脚本在 Windows / macOS / Linux 上都能跑，但有三处差异要知道：
+
+| 项 | 情况 |
+|---|---|
+| 技能目录 | macOS/Linux `~/.workbuddy/skills/`；Windows `%USERPROFILE%\.workbuddy\skills\` |
+| 浏览器 | 自动探 Chrome / Edge / Chromium 的 11 个常见位置；都不在就用 `CHROME_PATH` 指定 |
+| PDF 字体 | 模板优先 `"Times New Roman", Times, serif`。系统没装 Times 时浏览器会回退到 Liberation Serif / DejaVu Serif，**文字能出，但行宽会轻微变化，页数可能差 1 页** |
+
+R 的绘图用通用 `serif`，不依赖特定商业字体。
 
 ## 已知限制
 

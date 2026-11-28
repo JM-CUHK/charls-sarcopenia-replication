@@ -48,19 +48,25 @@ agent_created: true
 用户把下面这段贴进任意一个新对话，你（WorkBuddy）负责执行：
 
 > 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
-> 下载 main 分支的 zip，解压后把目录改名为 `charls-sarcopenia-replication`，
-> 放到 `~/.workbuddy/skills/` 下（Windows 是 `C:\Users\<用户名>\.workbuddy\skills\`），
-> 确认该目录下直接有 `SKILL.md`，最后告诉我装好了。
+> 下载 main 分支的 zip，解压后把顶层目录改名为 `charls-sarcopenia-replication`，
+> 移到 WorkBuddy 技能目录（**按你所在系统判断**：macOS/Linux 是 `~/.workbuddy/skills/`，
+> Windows 是 `%USERPROFILE%\.workbuddy\skills\`），确认该目录下直接有 `SKILL.md`，
+> 最后告诉我要新开一个对话才会生效。
 
 你需要做的：
 
 1. 下载 `https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip`
-2. 解压，把 `charls-sarcopenia-replication-main` 改名为 `charls-sarcopenia-replication`
-3. 移到用户的 skills 目录（`$USERPROFILE/.workbuddy/skills/`）
-4. 检查 `SKILL.md` 在目录根、`scripts/` 有 7 个脚本
+2. 解压，把顶层目录 `charls-sarcopenia-replication-main` 改名为 `charls-sarcopenia-replication`
+3. 移到 WorkBuddy 技能目录。**先判断系统再拼路径，不要照抄 Windows 路径**：
+   - macOS / Linux：`~/.workbuddy/skills/`（即 `$HOME/.workbuddy/skills/`）
+   - Windows：`%USERPROFILE%\.workbuddy\skills\`（即 `C:\Users\<用户名>\.workbuddy\skills\`）
+   - 不确定时先 `ls ~/.workbuddy` 探一下，目录存在就用它
+4. 检查 `SKILL.md` 在目录根、`scripts/` 下有 8 个脚本
 5. 告诉用户：**关掉这个对话、新开一个**，技能才会被加载
 
 不需要 git，也不要求用户装 git。
+
+> 不要鼓励用户执行 `setx`、`export`、`chmod` 这类命令。所有环境准备都在会话里替用户完成。
 
 ---
 
