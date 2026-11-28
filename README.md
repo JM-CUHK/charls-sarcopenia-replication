@@ -9,6 +9,58 @@ activity and sarcopenia at different life stages: evidence from CHARLS.*
 从 2014 生命历程问卷 + 2015 体检数据出发，走完「人群筛选 → AWGS 2019 判定 → 逐步调整
 logistic 回归 → 森林图 → BMC 双栏稿件 PDF」全链路，每一步都有可重跑脚本和自检断言。
 
+> **只想先装上试试？** 看下一节「安装」，复制那段话发给 WorkBuddy 就行——不用命令行，
+> 不用 git，不用装任何东西。数据另说（见「前置条件」）。
+
+---
+
+## 安装（3 步，不需要命令行）
+
+### 第 1 步：复制下面这段话
+
+```text
+请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
+下载 main 分支的 zip，解压后把顶层目录改名为 charls-sarcopenia-replication，
+移到 WorkBuddy 技能目录（按你所在系统判断：macOS/Linux 是 ~/.workbuddy/skills/，
+Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SKILL.md，
+最后告诉我装好了。
+```
+
+### 第 2 步：粘贴到一个新的 WorkBuddy 对话里，发送
+
+它会自己完成下载 → 解压 → 改名 → 放到位 → 校验。
+**你不需要打开 PowerShell，也不需要装 git。**
+
+### 第 3 步：装完新开一个对话
+
+技能清单是在会话初始化时注入的。装完这个对话里点名也能用，但**新开一个**才能让它
+按语义自动匹配（你说"复现肌少症研究"它就自己接上）。
+
+装好后这样用：说一句「用 CHARLS 数据复现肌少症研究」即可。
+
+---
+
+### 装不上怎么办：手动上传 zip
+
+1. 下载：[main.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip)
+2. 解压，把顶层目录 `charls-sarcopenia-replication-main` 改名为 `charls-sarcopenia-replication`
+3. WorkBuddy 左侧「专家·技能·连接器」→「技能」→ 右上角「添加技能」→「上传技能」→ 把这个目录（或压成的 zip）拖进去
+
+> **为什么不能直接在对话里说"安装这个技能"？**
+> WorkBuddy 的对话安装只能在**技能市场**里检索，本仓库没有上架市场，所以搜不到。
+> 必须走上面的目录安装或 zip 上传。
+
+### 其它安装方式
+
+```bash
+# git clone（可 git pull 更新）
+git clone https://github.com/JM-CUHK/charls-sarcopenia-replication.git \
+  ~/.workbuddy/skills/charls-sarcopenia-replication
+```
+
+也可以放到 `<你的分析项目>/.workbuddy/skills/charls-sarcopenia-replication/`，
+提交进你自己的仓库，协作者 clone 后自动拥有（项目级）。
+
 ---
 
 ## 前置条件
@@ -23,47 +75,6 @@ logistic 回归 → 森林图 → BMC 双栏稿件 PDF」全链路，每一步�
 
 没有 CHARLS 数据可以读代码、看方法，但跑不出结果。`00_check_data.R` 会逐项列出缺什么，
 不会静默出错。
-
----
-
-## 安装
-
-### 方式零：一句话交给 WorkBuddy（给不会命令行的人）
-
-把下面这段**原样复制**到一个新的 WorkBuddy 对话里，剩下的事它自己会做——不需要 git、
-不需要 PowerShell、不需要知道什么是环境变量：
-
-> 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
-> 下载 main 分支的 zip，解压后把顶层目录改名为 `charls-sarcopenia-replication`，
-> 移到 WorkBuddy 技能目录（**按你所在系统判断**：macOS/Linux 是 `~/.workbuddy/skills/`，
-> Windows 是 `%USERPROFILE%\.workbuddy\skills\`），确认该目录下直接有 `SKILL.md`，
-> 最后告诉我要新开一个对话才会生效。
-
-装完后**关掉那个对话、新开一个**，技能才会被加载。
-
-### 方式一：git clone（可 `git pull` 更新）
-
-```bash
-# macOS / Linux
-git clone https://github.com/JM-CUHK/charls-sarcopenia-replication.git \
-  ~/.workbuddy/skills/charls-sarcopenia-replication
-
-# Windows PowerShell
-git clone https://github.com/JM-CUHK/charls-sarcopenia-replication.git `
-  "$env:USERPROFILE\.workbuddy\skills\charls-sarcopenia-replication"
-```
-
-克隆后同样要**新开一个对话**。
-
-### 方式二：zip 上传
-
-在 WorkBuddy 左侧「专家·技能·连接器」→「技能」→「添加技能」→「上传技能」，
-拖入 `charls-sarcopenia-replication.zip`。
-
-### 方式三：项目级（随分析仓库走）
-
-把本目录放到 `<你的分析项目>/.workbuddy/skills/charls-sarcopenia-replication/`，
-提交进仓库，协作者 clone 后自动拥有。
 
 ---
 
