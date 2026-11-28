@@ -412,8 +412,8 @@ def main():
             "path": "results/fig1_forest.png",
             "caption": "Odds ratios and 95% confidence intervals for sarcopenia and related outcomes. "
                        "Each age-stage estimate contrasts activity reported versus not reported at that "
-                       "stage; only the any-stage estimate compares ever with never. N is full-cohort "
-                       "group size, not the fitted 6,230 (Table 2).",
+                       "stage; only the any-stage estimate compares ever with never reporting. "
+                       "N is the full-cohort group size, not the fitted 6,230 (Table 2).",
         },
     })
 
