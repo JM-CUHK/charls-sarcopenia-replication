@@ -13,6 +13,28 @@ DATA <- file.path(ROOT, "data")
 RES  <- file.path(ROOT, "results")
 dir.create(RES, recursive = TRUE, showWarnings = FALSE)
 
+# ---- locate the raw CHARLS release -----------------------------------------
+# Point the CHARLS_RAW environment variable at the folder that contains
+# CHARLS2011/ CHARLS2013/ CHARLS2015/ ...  If it is unset a few common
+# locations are probed, so the scripts still run out-of-the-box on the
+# author's machine. See README "Path configuration".
+charls_raw <- function() {
+  p <- Sys.getenv("CHARLS_RAW", unset = "")
+  if (nzchar(p) && dir.exists(p)) return(normalizePath(p, winslash = "/"))
+  cand <- c("F:/CHARLS", "C:/CHARLS", "D:/CHARLS", "E:/CHARLS",
+            file.path(getwd(), "CHARLS"), file.path(getwd(), "..", "CHARLS"),
+            "/data/CHARLS", path.expand("~/CHARLS"))
+  hit <- cand[dir.exists(cand)]
+  if (length(hit)) return(normalizePath(hit[1], winslash = "/"))
+  stop("Cannot locate the raw CHARLS folder.\n",
+       "  Set the environment variable CHARLS_RAW to the directory that contains\n",
+       "  CHARLS2011/, CHARLS2013/, CHARLS2015/ ... , then re-run.\n",
+       "  Windows  : setx CHARLS_RAW \"D:/data/CHARLS\"\n",
+       "  Linux/mac: export CHARLS_RAW=/path/to/CHARLS",
+       call. = FALSE)
+}
+RAW <- charls_raw()
+
 rows <- list()
 add <- function(item, path, status, detail = "") {
   rows[[length(rows) + 1]] <<- data.frame(item = item, path = path,
@@ -23,14 +45,14 @@ add <- function(item, path, status, detail = "") {
 # ---- 1. required files ------------------------------------------------------
 files <- c(
   "exposure_2014"   = file.path(DATA, "lh2014", "Health_History.dta"),
-  "edu_2011"        = "F:/CHARLS/CHARLS2011/demographic_background.dta",
+  "edu_2011"        = file.path(RAW, "CHARLS2011", "demographic_background.dta"),
   "psu_2013"        = file.path(DATA, "w2013", "PSU.dta"),
-  "biomarker_2015"  = "F:/CHARLS/CHARLS2015/Biomarker.dta",
-  "demographic_2015"= "F:/CHARLS/CHARLS2015/Demographic_Background.dta",
-  "behaviour_2015"  = "F:/CHARLS/CHARLS2015/Health_Status_and_Functioning.dta",
-  "household_2015"  = "F:/CHARLS/CHARLS2015/Household_Income.dta",
-  "members_2015"    = "F:/CHARLS/CHARLS2015/Household_Member.dta",
-  "sample_2015"     = "F:/CHARLS/CHARLS2015/Sample_Infor.dta"
+  "biomarker_2015"  = file.path(RAW, "CHARLS2015", "Biomarker.dta"),
+  "demographic_2015"= file.path(RAW, "CHARLS2015", "Demographic_Background.dta"),
+  "behaviour_2015"  = file.path(RAW, "CHARLS2015", "Health_Status_and_Functioning.dta"),
+  "household_2015"  = file.path(RAW, "CHARLS2015", "Household_Income.dta"),
+  "members_2015"    = file.path(RAW, "CHARLS2015", "Household_Member.dta"),
+  "sample_2015"     = file.path(RAW, "CHARLS2015", "Sample_Infor.dta")
 )
 for (nm in names(files)) {
   ok <- file.exists(files[[nm]])

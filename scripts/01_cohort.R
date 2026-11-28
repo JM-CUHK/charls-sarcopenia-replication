@@ -16,6 +16,28 @@ LOGDIR <- file.path(ROOT, "output", "logs")
 dir.create(LOGDIR, recursive = TRUE, showWarnings = FALSE)
 dir.create(RES, recursive = TRUE, showWarnings = FALSE)
 
+# ---- locate the raw CHARLS release -----------------------------------------
+# Point the CHARLS_RAW environment variable at the folder that contains
+# CHARLS2011/ CHARLS2013/ CHARLS2015/ ...  If it is unset a few common
+# locations are probed, so the scripts still run out-of-the-box on the
+# author's machine. See README "Path configuration".
+charls_raw <- function() {
+  p <- Sys.getenv("CHARLS_RAW", unset = "")
+  if (nzchar(p) && dir.exists(p)) return(normalizePath(p, winslash = "/"))
+  cand <- c("F:/CHARLS", "C:/CHARLS", "D:/CHARLS", "E:/CHARLS",
+            file.path(getwd(), "CHARLS"), file.path(getwd(), "..", "CHARLS"),
+            "/data/CHARLS", path.expand("~/CHARLS"))
+  hit <- cand[dir.exists(cand)]
+  if (length(hit)) return(normalizePath(hit[1], winslash = "/"))
+  stop("Cannot locate the raw CHARLS folder.\n",
+       "  Set the environment variable CHARLS_RAW to the directory that contains\n",
+       "  CHARLS2011/, CHARLS2013/, CHARLS2015/ ... , then re-run.\n",
+       "  Windows  : setx CHARLS_RAW \"D:/data/CHARLS\"\n",
+       "  Linux/mac: export CHARLS_RAW=/path/to/CHARLS",
+       call. = FALSE)
+}
+RAW <- charls_raw()
+
 log_lines <- character()
 say <- function(...) { m <- paste0(...); cat(m, "\n", sep = ""); log_lines <<- c(log_lines, m) }
 say("=== 01_cohort  ", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), " ===")
@@ -40,7 +62,7 @@ say("Exposure built: ", nrow(exp14), " rows; Ever = ", sum(exp14$pa_raw == 1, na
 # ---------------------------------------------------------------- 2. outcome
 cl <- function(x, codes = c(993, 999)) { x <- as.numeric(x); x[x %in% codes] <- NA_real_; x }
 
-bm <- read_dta("F:/CHARLS/CHARLS2015/Biomarker.dta") %>%
+bm <- read_dta(file.path(RAW, "CHARLS2015", "Biomarker.dta")) %>%
   mutate(
     g_L1 = cl(qc003), g_R1 = cl(qc004), g_L2 = cl(qc005), g_R2 = cl(qc006),
     height = cl(qi002), weight = cl(ql002),
@@ -91,20 +113,20 @@ bm <- bm %>% mutate(                          # height recorded in metres for a 
 say("Outcome components built: ", nrow(bm), " rows")
 
 # ---------------------------------------------------------------- 3. demographics
-demo <- read_dta("F:/CHARLS/CHARLS2015/Demographic_Background.dta",
+demo <- read_dta(file.path(RAW, "CHARLS2015", "Demographic_Background.dta"),
                  col_select = c("ID", "ba000_w2_3", "ba004_w3_1", "be001"))
-si15 <- read_dta("F:/CHARLS/CHARLS2015/Sample_Infor.dta", col_select = c("ID", "died"))
-hsf  <- read_dta("F:/CHARLS/CHARLS2015/Health_Status_and_Functioning.dta",
+si15 <- read_dta(file.path(RAW, "CHARLS2015", "Sample_Infor.dta"), col_select = c("ID", "died"))
+hsf  <- read_dta(file.path(RAW, "CHARLS2015", "Health_Status_and_Functioning.dta"),
                  col_select = c("ID", "da049", "da059", "da061", "da067"))
 
 # education: 2011 baseline is the only complete source
 adj11 <- function(id) paste0(substr(id, 1, 9), "0", substr(id, nchar(id) - 1, nchar(id)))
 edu_all <- bind_rows(
-  read_dta("F:/CHARLS/CHARLS2011/demographic_background.dta", col_select = c("ID", "bd001")) %>%
+  read_dta(file.path(RAW, "CHARLS2011", "demographic_background.dta"), col_select = c("ID", "bd001")) %>%
     mutate(ID = adj11(as.character(ID))) %>% rename(edu_raw = bd001),
   read_dta(file.path(DATA, "w2013", "Demographic_Background.dta"), col_select = c("ID", "zbd001")) %>%
     rename(edu_raw = zbd001),
-  read_dta("F:/CHARLS/CHARLS2015/Demographic_Background.dta", col_select = c("ID", "bd001_w2_4")) %>%
+  read_dta(file.path(RAW, "CHARLS2015", "Demographic_Background.dta"), col_select = c("ID", "bd001_w2_4")) %>%
     rename(edu_raw = bd001_w2_4)
 ) %>% filter(!is.na(edu_raw)) %>% distinct(ID, .keep_all = TRUE)
 
@@ -112,13 +134,13 @@ psu <- read_dta(file.path(DATA, "w2013", "PSU.dta")) %>%
   select(communityID, urban_nbs) %>% distinct(communityID, .keep_all = TRUE)
 
 exp_items <- c("ge006", "ge007", "ge008", paste0("ge009_", 1:7), paste0("ge010_", 1:10))
-hinc <- read_dta("F:/CHARLS/CHARLS2015/Household_Income.dta",
+hinc <- read_dta(file.path(RAW, "CHARLS2015", "Household_Income.dta"),
                  col_select = c("householdID", all_of(exp_items))) %>%
   mutate(across(all_of(exp_items), ~ ifelse(.x < 0 | .x >= 999999, NA_real_, as.numeric(.x)))) %>%
   group_by(householdID) %>%
   summarise(hh_exp = rowSums(across(all_of(exp_items)), na.rm = TRUE), .groups = "drop") %>%
   mutate(hh_exp = ifelse(hh_exp == 0, NA_real_, hh_exp))
-hhm <- read_dta("F:/CHARLS/CHARLS2015/Household_Member.dta", col_select = "householdID") %>%
+hhm <- read_dta(file.path(RAW, "CHARLS2015", "Household_Member.dta"), col_select = "householdID") %>%
   count(householdID, name = "hh_size")
 
 # ---------------------------------------------------------------- 4. merge + flow

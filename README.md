@@ -83,8 +83,23 @@ skill 约定的交互节奏：**每跑完一步汇报结果，确认后再进下
 └── output/          # 中间 HTML、日志、页面预览
 ```
 
-原始 CHARLS 文件路径在 `scripts/01_cohort.R` 顶部以绝对路径引用（默认 `F:/CHARLS/...`），
-换机器需要改这几行——这是本仓库目前最主要的移植性限制。
+原始 CHARLS 文件的路径**不再写死在脚本里**。`00_check_data.R` 和 `01_cohort.R` 顶部会解析一个
+`CHARLS_RAW` 根目录，指向含 `CHARLS2011/`、`CHARLS2013/`、`CHARLS2015/` 的那一层：
+
+```bash
+# Windows（永久，新终端生效）
+setx CHARLS_RAW "D:/data/CHARLS"
+
+# Windows（仅当前窗口）
+set CHARLS_RAW=D:/data/CHARLS
+
+# Linux / macOS
+export CHARLS_RAW=/path/to/CHARLS
+```
+
+不设也能跑：脚本会依次探测 `F:/CHARLS`、`C:/CHARLS`、`D:/CHARLS`、`E:/CHARLS`、
+`./CHARLS`、`../CHARLS`、`/data/CHARLS`、`~/CHARLS`，命中第一个就用。全都没命中时会给出
+明确的报错，告诉你该设哪个变量。**换机器只需设一次 `CHARLS_RAW`，不用改任何一行代码。**
 
 ---
 
@@ -142,10 +157,11 @@ skill 约定的交互节奏：**每跑完一步汇报结果，确认后再进下
 
 ## 已知限制
 
-- 原始 CHARLS 路径硬编码在 `01_cohort.R`，换机器需手工改（建议改成环境变量 `CHARLS_RAW`）
 - 协变量中的教育、睡眠分布无法与原文对上（原文未说明切分方式），已记入
   `references/paper_targets.md` 第 6 项
 - 未使用 CHARLS 抽样权重，方差偏小
+- 项目根目录默认值仍是 `F:/CHARLS/sarcopenia_replicate`，但每一步都接受命令行参数覆盖
+  （`Rscript scripts/01_cohort.R /your/project/root`），无需改代码
 
 ---
 

@@ -36,6 +36,20 @@ agent_created: true
 - Chrome：`C:\Program Files\Google\Chrome\Application\chrome.exe`
 - 项目根目录默认 `F:/CHARLS/sarcopenia_replicate`，可传参覆盖
 
+## 路径配置（换机器必看）
+
+原始 CHARLS 数据的位置由环境变量 `CHARLS_RAW` 指定，指向含 `CHARLS2011/`、
+`CHARLS2013/`、`CHARLS2015/` 的那一层目录：
+
+```bash
+setx CHARLS_RAW "D:/data/CHARLS"      # Windows 永久
+export CHARLS_RAW=/path/to/CHARLS     # Linux / macOS
+```
+
+未设置时脚本会依次探测 `F:/CHARLS`、`C:/CHARLS`、`D:/CHARLS`、`E:/CHARLS`、
+`./CHARLS`、`../CHARLS`、`/data/CHARLS`、`~/CHARLS`。全部落空会明确报错并提示
+该设哪个变量。**不要为此去改脚本源码。**
+
 ## 作者信息（第一次使用时必须设置）
 
 **本 skill 不含任何作者姓名、单位、邮箱**，`04_manuscript.py` 默认输出占位符
@@ -71,7 +85,7 @@ python  <skill>/scripts/05_render_pdf.py .
 ## 需要的数据
 
 ```
-F:/CHARLS/
+$CHARLS_RAW/
 ├── 2014 CHARLS Life History Survey/
 │   ├── Health_History.dta          # hc023s1..s96, hc024_1_s1..s7  暴露
 │   └── w2013/{PSU,Demographic_Background}.dta
