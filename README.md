@@ -28,19 +28,31 @@ logistic 回归 → 森林图 → BMC 双栏稿件 PDF」全链路，每一步�
 
 ## 安装
 
-### 方式一：git clone（推荐，可 `git pull` 更新）
+### 方式零：一句话交给 WorkBuddy（给不会命令行的人）
+
+把下面这段**原样复制**到一个新的 WorkBuddy 对话里，剩下的事它自己会做——不需要 git、
+不需要 PowerShell、不需要知道什么是环境变量：
+
+> 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
+> 下载 main 分支的 zip，解压后把目录改名为 `charls-sarcopenia-replication`，
+> 放到 `~/.workbuddy/skills/` 下（Windows 是 `C:\Users\<用户名>\.workbuddy\skills\`），
+> 确认该目录下直接有 `SKILL.md`，最后告诉我装好了。
+
+装完后**关掉那个对话、新开一个**，技能才会被加载。
+
+### 方式一：git clone（可 `git pull` 更新）
 
 ```bash
 # macOS / Linux
-git clone https://github.com/<you>/charls-sarcopenia-replication.git \
+git clone https://github.com/JM-CUHK/charls-sarcopenia-replication.git \
   ~/.workbuddy/skills/charls-sarcopenia-replication
 
 # Windows PowerShell
-git clone https://github.com/<you>/charls-sarcopenia-replication.git `
+git clone https://github.com/JM-CUHK/charls-sarcopenia-replication.git `
   "$env:USERPROFILE\.workbuddy\skills\charls-sarcopenia-replication"
 ```
 
-克隆后**新开一个对话**才会加载（技能列表在会话初始化时注入）。
+克隆后同样要**新开一个对话**。
 
 ### 方式二：zip 上传
 
@@ -60,18 +72,32 @@ git clone https://github.com/<you>/charls-sarcopenia-replication.git `
 
 ```bash
 # 在项目根目录执行，默认 F:/CHARLS/sarcopenia_replicate，可传参覆盖
-Rscript scripts/prep_data.R      .   # 首次运行：从压缩包解出 2 个源文件
-Rscript scripts/00_check_data.R  .   # 校验 19 项（9 文件 + 9 变量组 + Chrome）
-Rscript scripts/01_cohort.R      .   # 人群 / 暴露 / 结局 / 协变量 / Table 1
-Rscript scripts/02_models.R      .   # 4 暴露 × 5 结局 × 4 模型
-Rscript scripts/03_forest.R      .   # 森林图
-python  scripts/04_manuscript.py .   # 装配稿件
-python  scripts/05_render_pdf.py .   # 渲染 PDF
+Rscript scripts/prep_data.R        .   # 首次：从压缩包解出 3 个源文件（幂等）
+Rscript scripts/00_check_data.R    .   # 第 0 步 准备确认：数据 + 变量 + R/Python + 浏览器
+Rscript scripts/01_cohort.R        .   # 第 1 步 人群 / 暴露 / 结局 / 协变量 / Table 1
+Rscript scripts/01b_data_review.R  .   # 第 1.5 步 导出可读数据表 + 变量字典 + 预览页
+Rscript scripts/02_models.R        .   # 第 2 步 4 暴露 × 5 结局 × 4 模型
+Rscript scripts/03_forest.R        .   # 第 3 步 森林图
+python  scripts/04_manuscript.py   .   # 第 4 步 装配稿件
+python  scripts/05_render_pdf.py   .   # 第 5 步 渲染 PDF
 ```
 
 `prep_data.R` 只做一件事：把 `Health_History.zip` 和 `CHARLS2013_Dataset.zip` 里的
 `Health_History.dta`、`PSU.dta`、`Demographic_Background.dta` 解到 `<项目根>/data/`。
 已存在的文件会跳过，可以反复跑。
+
+### 三道关口
+
+| 关口 | 产出 | 为什么要有 |
+|---|---|---|
+| 第 0 步 准备确认 | `results/prep_check.md` | 26 项体检，明确告诉用户缺什么、怎么补，而不是抛一段英文报错 |
+| 第 1 步 数据处理 | `cohort_flow.csv` | 让人看见样本是怎么从 18,952 一路筛到 6,635 的 |
+| **第 1.5 步 数据确认** | `data/analytic_clean.csv`、`data_preview.html` | **跑回归之前，先把"一行一个人"的表摊开给人看**，认可了再分析 |
+
+第 1.5 步是这一版新加的：`01b_data_review.R` 导出一张 6,635 行 × 32 列的干净数据表
+（`id / 性别 / 年龄 / 教育 / 城乡 / 三档活动 / SMI / 肌少症…`）、一份变量字典、
+以及一个排版好的 HTML 预览页。skill 会停下来，逐块解释这些变量是什么意思，
+确认口径无误之后才进入回归。避免"跑完了才发现定义不对"。
 
 skill 约定的交互节奏：**每跑完一步汇报结果，确认后再进下一步**（`SKILL.md` 里写死了这条规则）。
 
@@ -132,6 +158,10 @@ export CHARLS_RAW=/path/to/CHARLS
 
 | 文件 | 内容 |
 |---|---|
+| `results/prep_check.md` | 准备清单，26 项体检结果（中文） |
+| `data/analytic_clean.csv` | **分析用的干净数据表**，6,635 行 × 32 列，一行一个人 |
+| `results/data_dictionary.csv` | 变量字典：类型、编码、缺失数与缺失率 |
+| `results/data_preview.html` | 数据预览页，排版好可直接看 |
 | `results/table1_full.csv` | 基线表，6 列 × 34 行（All + 三分类 + P） |
 | `results/table2_full.csv` | OR 表，4 暴露 × 5 结局 × 4 模型，论文嵌套版式 |
 | `results/models_long.csv` | 80 个估计值（OR、95%CI、P、n） |

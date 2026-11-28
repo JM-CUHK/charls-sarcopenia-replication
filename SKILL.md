@@ -1,6 +1,6 @@
 ---
 name: charls-sarcopenia-replication
-description: 复现 CHARLS 生命历程体力活动与老年肌少症的横断面研究（BMC Geriatrics 2026;26:153）。当用户要求用 CHARLS 数据做"体力活动×肌少症"复现、按 AWGS 2019 判定肌少症、构建 4 暴露×5 结局×4 模型的逐步调整 logistic 回归、画森林图，或要产出 BMC 双栏版式的英文稿件 PDF 时使用。触发词：CHARLS 肌少症复现、生命历程体力活动、AWGS 2019、sarcopenia replication、BMC Geriatrics 版式。
+description: 复现 CHARLS 生命历程体力活动与老年肌少症的横断面研究（BMC Geriatrics 2026;26:153）。当用户要求用 CHARLS 数据做"体力活动×肌少症"复现、按 AWGS 2019 判定肌少症、构建 4 暴露×5 结局×4 模型的逐步调整 logistic 回归、画森林图，或要产出 BMC 双栏版式的英文稿件 PDF 时使用。触发词：CHARLS 肌少症复现、生命历程体力活动、AWGS 2019、sarcopenia replication、BMC Geriatrics 版式、数据预览。
 agent_created: true
 ---
 
@@ -11,46 +11,202 @@ agent_created: true
 把 BMC Geriatrics 2026;26:153（Huang et al., CHARLS 2014 生命历程 × 2015 体检 →
 肌少症）的分析链完整复现一遍，并产出一份与原文版式一致的英文稿 PDF。
 
-固定 **四个步骤**，脚本在 `scripts/`，全部可重跑：
+固定 **七个步骤**，脚本在 `scripts/`，全部可重跑：
 
-| 步骤 | 脚本 | 产出 |
-|---|---|---|
-| 0 数据校验 | `00_check_data.R` | `results/data_check.csv`（9 文件 + 9 组变量 + Chrome 工具链） |
-| 1 人群/暴露/结局/协变量/基线表 | `01_cohort.R` | `data/analytic.rds`、`results/table1_full.csv`、`cohort_flow.csv`、`summary.json` |
-| 2 逐步调整 logistic 回归 | `02_models.R` | `results/models_long.csv`（80 个估计）、`table2_full.csv` |
-| 3 森林图 | `03_forest.R` | `results/fig1_forest.png`、`fig_forest_vs_published.png` |
-| 4 装配稿件 | `04_manuscript.py` | `results/manuscript.json` |
-| 5 渲染 PDF | `05_render_pdf.py` | `results/manuscript.pdf` |
+| 步骤 | 脚本 | 产出 | 要不要停下来等用户 |
+|---|---|---|---|
+| 0 准备确认 | `00_check_data.R`（必要时 `prep_data.R`） | `results/prep_check.md`、`data_check.csv` | **要**，逐项确认环境 |
+| 1 数据处理 | `01_cohort.R` | `data/analytic.rds`、`table1_full.csv`、`cohort_flow.csv` | 要 |
+| 1.5 数据确认 | `01b_data_review.R` | `data/analytic_clean.csv`、`data_preview.md/.html`、`data_dictionary.csv` | **要**，理解并认可数据后才能继续 |
+| 2 逐步调整 logistic 回归 | `02_models.R` | `models_long.csv`（80 个估计）、`table2_full.csv` | 要 |
+| 3 森林图 | `03_forest.R` | `fig1_forest.png`、`fig_forest_vs_published.png` | 要 |
+| 4 装配稿件 | `04_manuscript.py` | `manuscript.json` | 可合并汇报 |
+| 5 渲染 PDF | `05_render_pdf.py` | `manuscript.pdf` | 交付 |
 
-## 交互规则（重要）
+**第 0 步和第 1.5 步是两道闸门，没有用户明确确认不得越过。**
 
-用户要求**逐步汇报**：每跑完一个步骤，汇报该步结果，**询问是否继续**，得到确认后再跑下一步。
-不要一口气跑完四个步骤再汇报。第 3 步完成后才进入 PDF 输出。
+---
 
-汇报时给具体数字（n、率、OR 与 95%CI、与原文的偏差），不要只说"已完成"。
+## 一、沟通规范（面向初学者，优先级最高）
 
-## 依赖
+使用本 skill 的人**大概率不会用命令行**，也没有 R 基础。因此：
 
-- R 4.6.1：`Rscript`（haven、dplyr、tidyr、ggplot2）
-- Python 3 + PyMuPDF（`pip install pymupdf`）——用当前 WorkBuddy 内置的 Python 即可
-- Chrome：`C:\Program Files\Google\Chrome\Application\chrome.exe`
-- 项目根目录默认 `F:/CHARLS/sarcopenia_replicate`，可传参覆盖
+1. **所有操作都由你在对话里执行**。不要让用户自己开 PowerShell / 终端敲命令。
+   需要装什么、解压什么、设什么变量，你说一句"我来做"，然后调用工具完成。
+2. **不要甩命令给用户**。确实需要用户动手时（例如安装 R），只给：
+   - 一个下载链接
+   - 一句"装完回来说一声就行"
+   - 不要给"请配置 PATH"「请设置环境变量」这类话。
+3. **不用术语，或术语后面立刻用大白话解释**。例如：
+   - 不说"拟合逐步调整 logistic 回归"，说"分四层依次校正混杂因素，看关联会不会消失"。
+   - 不说"SMI 性别特异第 20 百分位"，说"按男女各自的第 20 百分位划线，低于它算肌肉量不足"。
+4. **每步汇报要带数字**：多少人、占多少比例、OR 是多少、和原文差多少。不要只说"已完成"。
+5. **用表格汇报**，不要长段落。用户看的是一屏，不是一段话。
 
-## 路径配置（换机器必看）
+## 二、安装（用户只需要复制一句话发给你）
 
-原始 CHARLS 数据的位置由环境变量 `CHARLS_RAW` 指定，指向含 `CHARLS2011/`、
-`CHARLS2013/`、`CHARLS2015/` 的那一层目录：
+用户把下面这段贴进任意一个新对话，你（WorkBuddy）负责执行：
+
+> 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
+> 下载 main 分支的 zip，解压后把目录改名为 `charls-sarcopenia-replication`，
+> 放到 `~/.workbuddy/skills/` 下（Windows 是 `C:\Users\<用户名>\.workbuddy\skills\`），
+> 确认该目录下直接有 `SKILL.md`，最后告诉我装好了。
+
+你需要做的：
+
+1. 下载 `https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip`
+2. 解压，把 `charls-sarcopenia-replication-main` 改名为 `charls-sarcopenia-replication`
+3. 移到用户的 skills 目录（`$USERPROFILE/.workbuddy/skills/`）
+4. 检查 `SKILL.md` 在目录根、`scripts/` 有 7 个脚本
+5. 告诉用户：**关掉这个对话、新开一个**，技能才会被加载
+
+不需要 git，也不要求用户装 git。
+
+---
+
+## 三、第 0 步：准备确认（第一道闸门）
+
+### 3.1 先自己跑检查，再向用户汇报
 
 ```bash
-setx CHARLS_RAW "D:/data/CHARLS"      # Windows 永久
-export CHARLS_RAW=/path/to/CHARLS     # Linux / macOS
+Rscript <skill>/scripts/00_check_data.R <项目根目录>
 ```
+
+如果提示缺 `exposure_2014` / `psu_2013`（这两个文件在原始发布包里是压缩的），
+先自动跑一次解压，再重跑检查——**这一步不要让用户动手**：
+
+```bash
+Rscript <skill>/scripts/prep_data.R <项目根目录>
+```
+
+### 3.2 读 `results/prep_check.md`，用中文表格汇报
+
+把四类检查结果转成用户看得懂的表：
+
+| 类别 | 说明什么 |
+|---|---|
+| CHARLS 数据文件 | 9 个 `.dta` 在不在 |
+| 变量完整性 | 需要的问卷变量在不在 |
+| 软件环境 | R、R 包、Python、PyMuPDF |
+| PDF 工具 | Chrome / Edge |
+
+**不要贴原始 CSV，也不要贴英文报错**。
+
+### 3.3 缺东西时怎么处理
+
+| 缺什么 | 你怎么做 |
+|---|---|
+| CHARLS 数据 | 这是**唯一无法代为解决**的。告诉用户：数据由北京大学国家发展研究院管理，需自行申请并同意使用协议；拿到后设 `CHARLS_RAW` 指向解压目录，或把路径告诉你，你来设 |
+| R 未安装 | 给 `https://cran.r-project.org/bin/windows/base/` 链接，说"装完回来说一声"，不要讲 PATH |
+| R 包缺失 | 你直接跑 `install.packages()`，装完继续 |
+| Python / PyMuPDF | 优先用 WorkBuddy 自带 Python；缺 PyMuPDF 就 `pip install pymupdf` |
+| Chrome / Edge | 只影响最后出 PDF，前五步照常。帮用户找已装的浏览器，或用 `CHROME_PATH` 指定 |
+
+### 3.4 停下来
+
+汇报完**必须等用户确认**。用户说"可以""继续""没问题"才进第 1 步。
+
+---
+
+## 四、第 1 步：数据处理
+
+```bash
+Rscript <skill>/scripts/01_cohort.R <项目根目录>
+```
+
+跑完向用户汇报**纳入流程**（每行一个数字）：
+
+| 步骤 | 人数 |
+|---|---|
+| 2014 与 2015 都完成 | 18,952 |
+| 2015 存活 | 18,675 |
+| 有体格检查 | 15,105 |
+| 年龄 ≥60 岁 | 7,525 |
+| 肌少症指标齐全 | 6,643 |
+| 协变量完整 | 6,635 |
+
+再报三分类结局的人数与占比。**不要报 OR**，这一步还没有 OR。
+
+汇报完等确认，但可以直接说"接着做第 1.5 步"——第 1.5 步是必过的闸门。
+
+---
+
+## 五、第 1.5 步：数据确认（第二道闸门，最容易漏）
+
+### 5.1 目的
+
+在跑任何回归之前，让用户**看见**分析用的到底是一张什么表：一行一个人、哪些变量、
+怎么编码、有多少缺失。用户认可之后再分析，避免"跑完了才发现口径不对"。
+
+### 5.2 执行
+
+```bash
+Rscript <skill>/scripts/01b_data_review.R <项目根目录>
+```
+
+产出：
+
+| 文件 | 给谁看 |
+|---|---|
+| `data/analytic_clean.csv` | 用户自己拿 Excel 打开看（6,635 行 × 32 列） |
+| `results/data_preview.md` | **你读这个，然后在对话里复述** |
+| `results/data_preview.html` | 用 `present_files` 打开给用户看，排版好的 |
+| `results/data_dictionary.csv` | 变量字典，机器读 |
+
+### 5.3 汇报什么
+
+至少覆盖这五块，用表格：
+
+1. **人群**：N、年龄 mean ± SD、性别/教育/城乡构成
+2. **暴露**：四个年龄段各自的人数与占比，并说明**可以重叠**、从未活动的有多少人
+3. **结局**：无 / 可能肌少症 / 肌少症 三档的人数与占比
+4. **样例**：前 5–10 行，让人一眼看出表长什么样
+5. **缺失**：哪些变量有缺失、缺多少
+
+然后**逐个解释关键变量**（这是初学者最需要的）：
+
+- 主结局 `sarcopenia`：0/1，按 AWGS 2019 判定
+- 主暴露 `pa_any`：一生中是否规律活动过
+- 三个年龄段暴露：分别对应 0–40、41–65、65 岁以后
+- SMI：骨骼肌质量指数，kg/m²
+
+### 5.4 停下来，明确问四个问题
+
+1. 人群规模和构成对不对？
+2. 四组暴露的定义能不能接受（年龄段可重叠）？
+3. 结局分布合不合理（肌少症约 13%）？
+4. 变量有没有要增删的？
+
+**用户没有明确说"可以"，不要跑第 2 步。** 如果用户想改口径，先改 `01_cohort.R`
+再回到 5.2 重跑，不要带着疑问往下走。
+
+---
+
+## 六、第 2–5 步
+
+```bash
+Rscript <skill>/scripts/02_models.R        <项目根目录>
+Rscript <skill>/scripts/03_forest.R        <项目根目录>
+python  <skill>/scripts/04_manuscript.py   <项目根目录>
+python  <skill>/scripts/05_render_pdf.py   <项目根目录>
+```
+
+- **第 2 步**报：80 个估计已拟合，主结局 4 个 OR 是多少，与原文差多少。
+- **第 3 步**报：三张图各画了什么，主图在最终 PDF 里的尺寸。
+- **第 4–5 步**一起报：共几页、表和图在第几页，然后用 `present_files` 打开 PDF。
+
+---
+
+## 七、路径配置
+
+原始 CHARLS 数据的位置由环境变量 `CHARLS_RAW` 指定，指向含 `CHARLS2011/`、
+`CHARLS2013/`、`CHARLS2015/` 的那一层目录。
 
 未设置时脚本会依次探测 `F:/CHARLS`、`C:/CHARLS`、`D:/CHARLS`、`E:/CHARLS`、
 `./CHARLS`、`../CHARLS`、`/data/CHARLS`、`~/CHARLS`。全部落空会明确报错并提示
-该设哪个变量。**不要为此去改脚本源码。**
+该设哪个变量。**不要为此去改脚本源码，也不要让用户去设环境变量——你在会话里设。**
 
-## 作者信息（第一次使用时必须设置）
+## 八、作者信息
 
 **本 skill 不含任何作者姓名、单位、邮箱**，`04_manuscript.py` 默认输出占位符
 `[First author]` / `[Department], [Institution]` / `[email]`，并在终端提示。
@@ -70,25 +226,15 @@ export CHARLS_RAW=/path/to/CHARLS     # Linux / macOS
 ```
 
 字段可只填一部分，其余自动用占位符补齐。没有这个文件也能跑，但 PDF 上会是占位符，
-**不要拿它投稿**。
+**不要拿它投稿**。到第 4 步时要主动问用户要不要填。
 
-运行顺序（在项目根目录执行）：
-
-```bash
-Rscript <skill>/scripts/01_cohort.R  .
-Rscript <skill>/scripts/02_models.R  .
-Rscript <skill>/scripts/03_forest.R  .
-python  <skill>/scripts/04_manuscript.py .
-python  <skill>/scripts/05_render_pdf.py .
-```
-
-## 需要的数据
+## 九、需要的数据
 
 ```
 $CHARLS_RAW/
 ├── 2014 CHARLS Life History Survey/
-│   ├── Health_History.dta          # hc023s1..s96, hc024_1_s1..s7  暴露
-│   └── w2013/{PSU,Demographic_Background}.dta
+│   └── Health_History.zip → data/lh2014/Health_History.dta   # 暴露
+├── CHARLS2013_Dataset.zip → data/w2013/{PSU,Demographic_Background}.dta
 ├── CHARLS2011/demographic_background.dta    # bd001 教育（最全）
 ├── CHARLS2015/
 │   ├── Biomarker.dta               # 握力/身高/体重/步速/椅子/平衡
@@ -99,19 +245,7 @@ $CHARLS_RAW/
 │   └── Household_Member.dta        # 家庭规模
 ```
 
-缺任何一个，`00_check_data.R` 会报 MISSING 并指出缺哪组变量。
-
-其中 `data/lh2014/Health_History.dta` 与 `data/w2013/PSU.dta` 在原始发布包里是压缩的，
-第一次使用先跑一次：
-
-```bash
-Rscript scripts/prep_data.R <项目根目录>
-```
-
-它会把 `Health_History.zip` 和 `CHARLS2013_Dataset.zip` 里的三个 .dta 解到 `data/` 下，
-已存在则跳过，可重复执行。
-
-## 关键分析口径
+## 十、关键分析口径
 
 这些口径是逐条试错定下来的，**改任何一条都会让结果偏离原文**，详见
 `references/paper_targets.md`。
@@ -129,12 +263,12 @@ Rscript scripts/prep_data.R <项目根目录>
 - **LMP**：`步速(4m)<1.0 | 椅子≥12s | SPPB≤9`。SPPB 含平衡项，
   **平衡缺失时只丢 SPPB 项，不要把整条判定置 NA**（否则 6 例被静默归入非肌少症）。
 - **吸烟**：`da061==2` 是"已戒烟"，必须计为**不吸烟**；否则吸烟率虚高到 44%。
-- **教育**：用 3 分类（<初中 / 初中 / 高中及以上），`edu_raw 1-4 / 5 / 6+`。
+- **教育**：3 分类，`edu_raw 1-4 / 5 / ≥6` → 初中以下 / 初中 / 高中及以上。
 - **协变量**：年龄、性别、城乡、教育、人均支出四分位、婚姻、吸烟、饮酒、睡眠(<7h)。
 - **表 1**：`年龄/性别/城乡/教育/支出四分位/婚姻/睡眠/吸烟/饮酒/PA` 十组，
   列 = All + 三分类 + P 值；连续变量 ANOVA，分类变量卡方，PA 各档对余下做卡方。
 
-## 复现靶子
+## 十一、复现靶子
 
 `02_models.R` 会自动比对原文 Table 2（Model 4 的 20 个 OR），输出
 `results/model_vs_published.csv`。当前实测 **mean |diff| = 0.13，max 0.44，
@@ -145,28 +279,39 @@ Rscript scripts/prep_data.R <项目根目录>
 若某次运行 mean |diff| 明显变大（>0.20），说明上游口径被改坏了，先查身高单位、
 步速口径、吸烟编码这三处。
 
-## 已知的原文问题
+## 十二、已知的原文问题
 
 原文有 6 处内部矛盾或不可复现处，**不要在复现结果里替它圆回来**，照实报告：
 见 `references/paper_targets.md` 的"原文问题"一节。
 
-## 排错
+## 十三、排错
 
 - R 在 Windows 下写 CSV：**表头用英文**，中文列名会乱码。
 - 图内文字**一律英文**，中文在默认设备渲染成方块。
+- `transmute` 里同名列会互相覆盖：`edu3 = as.integer(edu3)` 之后再
+  `as.character(edu3)` 拿到的是新整数列。标签列一律用 `d$edu3` 显式引用。
 - `left_join` 报 `communityID` 不存在：demo 表没选该列，从 outcome 组件带入。
 - `as.formula` 空 rhs 报错：`rhs <- if (nzchar(trimws(cov))) paste(...) else x`。
 - PDF 第 2 页正文重复：Chrome 对 `column-span: all` 有缺陷，
   必须**交替输出独立 `.cols` 块与 `.span` 块**，不能嵌套。
 - 双栏高度不均：`.cols > *` 全设 `break-inside: avoid-column` 会让段落无法跨栏，
   只对 `h2/h3` 设即可。
+- 图注过长会把图挤到下一页：180 mm 宽下图注每行约 150 字符，
+  **超过 300 字符就变成 3 行**，第 4 页放不下。
 - `05_render_pdf.py` 报 `relative path can't be expressed as a file URI`：
   传项目根目录时用绝对路径（脚本已 `.resolve()`）。
 
-## 资源
+## 十四、资源
 
-- `scripts/00_check_data.R` … `05_render_pdf.py`
+- `scripts/00_check_data.R` — 准备确认（数据 + 变量 + 环境 + 浏览器）
+- `scripts/prep_data.R` — 从原始压缩包解出两个源文件（幂等）
+- `scripts/01_cohort.R` — 人群 / 暴露 / 结局 / 协变量 / Table 1
+- `scripts/01b_data_review.R` — 导出可读数据表、变量字典、预览页
+- `scripts/02_models.R` — 4 暴露 × 5 结局 × 4 模型
+- `scripts/03_forest.R` — 森林图
+- `scripts/04_manuscript.py` — 装配稿件
+- `scripts/05_render_pdf.py` — 渲染 PDF
 - `assets/bmc_template.html` — BMC 双栏 CSS 模板（A4，17/15/16mm 页边距，Times 9.4pt）
 - `assets/references.json` — 原文 50 条参考文献
-- `assets/author.example.json` — 作者信息模板（复制到 `<项目>/config/author.json` 使用）
+- `assets/author.example.json` — 作者信息模板
 - `references/paper_targets.md` — 原文全部靶值、口径依据、6 处问题
