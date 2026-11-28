@@ -1,0 +1,16 @@
+# 统一用 LF。Windows 上写出的 CRLF 会让 R/Python/Shell 在 Linux 上出问题。
+* text=auto eol=lf
+
+*.R      text eol=lf
+*.r      text eol=lf
+*.py     text eol=lf
+*.json   text eol=lf
+*.md     text eol=lf
+*.html   text eol=lf
+*.sh     text eol=lf
+*.csv    text eol=lf
+
+# 二进制，不做行尾转换
+*.png    binary
+*.pdf    binary
+*.zip    binary
