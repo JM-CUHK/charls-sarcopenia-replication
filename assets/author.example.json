@@ -1,0 +1,13 @@
+{
+ "_comment": "Copy to <PROJECT_ROOT>/config/author.json and fill in. The skill itself carries no author identities, so every field here is yours to set. Delete the file to fall back to placeholders.",
+ "running_head": "[First author] et al. Life-course physical activity and sarcopenia",
+ "authors": [
+  {"name": "[First author]", "sup": "1", "corr": true}
+ ],
+ "affiliations": {
+  "1": "[Department], [Institution], [City], [Country]"
+ },
+ "corresponding": "*Correspondence: [email]",
+ "contributions": "[Initials] conceived the study, performed the statistical analysis and drafted the manuscript.",
+ "acknowledgements": "The authors thank the CHARLS team and the participants of the survey."
+}

@@ -1,0 +1,27 @@
+# --- 作者与本地配置（不上传） ---
+config/
+*.local.json
+
+# --- R ---
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# --- 产物与临时文件 ---
+results/
+output/
+dist/
+*.log
+~$*
+
+# --- 系统 ---
+.DS_Store
+Thumbs.db
+desktop.ini
