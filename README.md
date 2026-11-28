@@ -60,13 +60,18 @@ git clone https://github.com/<you>/charls-sarcopenia-replication.git `
 
 ```bash
 # 在项目根目录执行，默认 F:/CHARLS/sarcopenia_replicate，可传参覆盖
-Rscript scripts/00_check_data.R  .
+Rscript scripts/prep_data.R      .   # 首次运行：从压缩包解出 2 个源文件
+Rscript scripts/00_check_data.R  .   # 校验 19 项（9 文件 + 9 变量组 + Chrome）
 Rscript scripts/01_cohort.R      .   # 人群 / 暴露 / 结局 / 协变量 / Table 1
 Rscript scripts/02_models.R      .   # 4 暴露 × 5 结局 × 4 模型
 Rscript scripts/03_forest.R      .   # 森林图
 python  scripts/04_manuscript.py .   # 装配稿件
 python  scripts/05_render_pdf.py .   # 渲染 PDF
 ```
+
+`prep_data.R` 只做一件事：把 `Health_History.zip` 和 `CHARLS2013_Dataset.zip` 里的
+`Health_History.dta`、`PSU.dta`、`Demographic_Background.dta` 解到 `<项目根>/data/`。
+已存在的文件会跳过，可以反复跑。
 
 skill 约定的交互节奏：**每跑完一步汇报结果，确认后再进下一步**（`SKILL.md` 里写死了这条规则）。
 

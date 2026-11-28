@@ -101,6 +101,16 @@ $CHARLS_RAW/
 
 缺任何一个，`00_check_data.R` 会报 MISSING 并指出缺哪组变量。
 
+其中 `data/lh2014/Health_History.dta` 与 `data/w2013/PSU.dta` 在原始发布包里是压缩的，
+第一次使用先跑一次：
+
+```bash
+Rscript scripts/prep_data.R <项目根目录>
+```
+
+它会把 `Health_History.zip` 和 `CHARLS2013_Dataset.zip` 里的三个 .dta 解到 `data/` 下，
+已存在则跳过，可重复执行。
+
 ## 关键分析口径
 
 这些口径是逐条试错定下来的，**改任何一条都会让结果偏离原文**，详见

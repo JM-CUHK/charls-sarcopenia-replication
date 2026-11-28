@@ -105,6 +105,17 @@ write.csv(out, file.path(RES, "data_check.csv"), row.names = FALSE)
 cat("Saved: ", file.path(RES, "data_check.csv"), "\n", sep = "")
 if (any(out$status %in% c("MISSING", "ERROR"))) {
   cat("\n!! Pipeline cannot run until MISSING items are resolved.\n")
+  miss_items <- out$item[out$status %in% c("MISSING", "ERROR")]
+  if (any(miss_items %in% c("file:exposure_2014", "file:psu_2013"))) {
+    cat("\n  Health_History.dta and PSU.dta live inside .zip archives in the raw\n",
+        "  release and must be extracted into <PROJECT_ROOT>/data/ first.\n",
+        "  Run this once:\n\n",
+        "      Rscript scripts/prep_data.R \"", ROOT, "\"\n\n",
+        "  It unpacks:\n",
+        "      ", RAW, "/2014 CHARLS Life History Survey/Health_History.zip -> data/lh2014/\n",
+        "      ", RAW, "/CHARLS2013_Dataset.zip -> data/w2013/  (PSU + Demographic_Background)\n",
+        sep = "")
+  }
   quit(status = 1)
 } else {
   cat("\nAll required data present. Ready for step 1.\n")
