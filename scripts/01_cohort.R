@@ -22,24 +22,46 @@ dir.create(RES, recursive = TRUE, showWarnings = FALSE)
 # locations are probed, so the scripts still run out-of-the-box on the
 # author's machine. See README "Path configuration".
 charls_raw <- function() {
+  # A folder "looks like" the CHARLS release when it directly contains at least
+  # one of the wave folders. A candidate that merely exists (e.g. a parent
+  # directory holding the real data in a subfolder) is skipped -- otherwise the
+  # first existing path wins and every file is then reported as missing with no
+  # explanation of why.
+  looks_like <- function(p) {
+    subs <- c("CHARLS2011", "CHARLS2013", "CHARLS2013_Dataset",
+              "CHARLS2013_Dataset.zip", "CHARLS2015",
+              "2014 CHARLS Life History Survey")
+    any(file.exists(file.path(p, subs)))
+  }
   p <- Sys.getenv("CHARLS_RAW", unset = "")
-  if (nzchar(p) && dir.exists(p)) return(normalizePath(p, winslash = "/"))
-  cand <- c("F:/CHARLS", "C:/CHARLS", "D:/CHARLS", "E:/CHARLS",
-            file.path(getwd(), "CHARLS"), file.path(getwd(), "..", "CHARLS"),
+  if (nzchar(p)) {
+    if (!dir.exists(p)) return("")
+    return(normalizePath(p, winslash = "/"))   # explicit setting: trust it
+  }
+  base <- c("F:/CHARLS", "C:/CHARLS", "D:/CHARLS", "E:/CHARLS",
             "/data/CHARLS", "/mnt/data/CHARLS",
             path.expand("~/CHARLS"), path.expand("~/Documents/CHARLS"),
-            path.expand("~/Desktop/CHARLS"), path.expand("~/Downloads/CHARLS"))
-  hit <- cand[dir.exists(cand)]
+            path.expand("~/Desktop/CHARLS"), path.expand("~/Downloads/CHARLS"),
+            path.expand("~/Downloads/CHARLS数据"), path.expand("~/数据/CHARLS"),
+            file.path(getwd(), "CHARLS"), file.path(getwd(), "..", "CHARLS"))
+  cand <- c(base, file.path(base, "test"), file.path(base, "data"),
+            file.path(base, "raw"), file.path(base, "原始数据"))
+  cand <- cand[dir.exists(cand)]
+  hit  <- cand[vapply(cand, looks_like, logical(1))]
   if (length(hit)) return(normalizePath(hit[1], winslash = "/"))
-  stop("Cannot locate the raw CHARLS folder.\n",
-       "  Set the environment variable CHARLS_RAW to the directory that contains\n",
-       "  CHARLS2011/, CHARLS2013/, CHARLS2015/ ... , then re-run.\n",
-       "  Windows  : setx CHARLS_RAW \"D:/data/CHARLS\"\n",
-       "  Linux/mac: export CHARLS_RAW=/path/to/CHARLS",
-       call. = FALSE)
+  ""    # not found
 }
 RAW <- charls_raw()
-
+if (!nzchar(RAW)) {
+  stop("Cannot locate the raw CHARLS folder.\n",
+       "  Point the CHARLS_RAW environment variable at the directory that directly\n",
+       "  contains CHARLS2011/ CHARLS2013_Dataset.zip CHARLS2015/ etc., then re-run.\n",
+       "  Windows  : setx CHARLS_RAW \"D:/data/CHARLS\"\n",
+       "  Linux/mac: export CHARLS_RAW=/path/to/CHARLS\n",
+       "  Not sure where the data is? Run 00_check_data.R first -- it writes a\n",
+       "  Chinese note (results/prep_check.md) listing exactly what is missing.",
+       call. = FALSE)
+}
 log_lines <- character()
 say <- function(...) { m <- paste0(...); cat(m, "\n", sep = ""); log_lines <<- c(log_lines, m) }
 say("=== 01_cohort  ", format(Sys.time(), "%Y-%m-%d %H:%M:%S"), " ===")

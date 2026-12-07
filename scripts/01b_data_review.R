@@ -201,7 +201,9 @@ md <- c(
          c("编号", "性别", "年龄", "教育", "城乡", "曾活动", "SMI", "肌少症")),
   "",
   "## 五、变量清单", "",
-  paste0("共 ", ncol(clean), " 列。完整说明见 `data_dictionary.csv`，下面列出缺失情况。"), ""
+  paste0("共 ", ncol(clean), " 列。完整说明见 `data_dictionary.csv`，下面列出缺失情况。"), "",
+  paste0("CSV 里每个分类变量都成对出现：`sex`（数字代码，回归用）和 `sex_label`（英文标签）。",
+         "标签保留英文是为了让 R / Python 直接读取时不出编码问题；中文对照就是上面几张表。"), ""
 )
 
 if (nrow(miss_rows)) {

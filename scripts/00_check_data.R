@@ -8,7 +8,7 @@
 suppressPackageStartupMessages(library(haven))
 
 args <- commandArgs(trailingOnly = TRUE)
-ROOT <- if (length(args) >= 1) args[1] else "F:/CHARLS/sarcopenia_replicate"
+ROOT <- if (length(args) >= 1) args[1] else getwd()
 DATA <- file.path(ROOT, "data")
 RES  <- file.path(ROOT, "results")
 dir.create(RES, recursive = TRUE, showWarnings = FALSE)
@@ -19,23 +19,40 @@ dir.create(RES, recursive = TRUE, showWarnings = FALSE)
 # locations are probed, so the scripts still run out-of-the-box on the
 # author's machine. See README "Path configuration".
 charls_raw <- function() {
+  # A folder "looks like" the CHARLS release when it directly contains at least
+  # one of the wave folders. A candidate that merely exists (e.g. a parent
+  # directory holding the real data in a subfolder) is skipped -- otherwise the
+  # first existing path wins and every file is then reported as missing with no
+  # explanation of why.
+  looks_like <- function(p) {
+    subs <- c("CHARLS2011", "CHARLS2013", "CHARLS2013_Dataset",
+              "CHARLS2013_Dataset.zip", "CHARLS2015",
+              "2014 CHARLS Life History Survey")
+    any(file.exists(file.path(p, subs)))
+  }
   p <- Sys.getenv("CHARLS_RAW", unset = "")
-  if (nzchar(p) && dir.exists(p)) return(normalizePath(p, winslash = "/"))
-  cand <- c("F:/CHARLS", "C:/CHARLS", "D:/CHARLS", "E:/CHARLS",
-            file.path(getwd(), "CHARLS"), file.path(getwd(), "..", "CHARLS"),
+  if (nzchar(p)) {
+    if (!dir.exists(p)) return("")
+    return(normalizePath(p, winslash = "/"))   # explicit setting: trust it
+  }
+  base <- c("F:/CHARLS", "C:/CHARLS", "D:/CHARLS", "E:/CHARLS",
             "/data/CHARLS", "/mnt/data/CHARLS",
             path.expand("~/CHARLS"), path.expand("~/Documents/CHARLS"),
-            path.expand("~/Desktop/CHARLS"), path.expand("~/Downloads/CHARLS"))
-  hit <- cand[dir.exists(cand)]
+            path.expand("~/Desktop/CHARLS"), path.expand("~/Downloads/CHARLS"),
+            path.expand("~/Downloads/CHARLS数据"), path.expand("~/数据/CHARLS"),
+            file.path(getwd(), "CHARLS"), file.path(getwd(), "..", "CHARLS"))
+  cand <- c(base, file.path(base, "test"), file.path(base, "data"),
+            file.path(base, "raw"), file.path(base, "原始数据"))
+  cand <- cand[dir.exists(cand)]
+  hit  <- cand[vapply(cand, looks_like, logical(1))]
   if (length(hit)) return(normalizePath(hit[1], winslash = "/"))
-  stop("Cannot locate the raw CHARLS folder.\n",
-       "  Set the environment variable CHARLS_RAW to the directory that contains\n",
-       "  CHARLS2011/, CHARLS2013/, CHARLS2015/ ... , then re-run.\n",
-       "  Windows  : setx CHARLS_RAW \"D:/data/CHARLS\"\n",
-       "  Linux/mac: export CHARLS_RAW=/path/to/CHARLS",
-       call. = FALSE)
+  ""    # not found
 }
-RAW <- charls_raw()
+RAW    <- charls_raw()
+raw_ok <- nzchar(RAW)
+# Placeholder paths keep the table readable when the folder is unknown.
+rfile <- function(...) if (raw_ok) file.path(RAW, ...) else
+  paste0("<CHARLS_RAW>/", paste(c(...), collapse = "/"))
 
 rows <- list()
 add <- function(item, path, status, detail = "") {
@@ -47,19 +64,22 @@ add <- function(item, path, status, detail = "") {
 # ---- 1. required files ------------------------------------------------------
 files <- c(
   "exposure_2014"   = file.path(DATA, "lh2014", "Health_History.dta"),
-  "edu_2011"        = file.path(RAW, "CHARLS2011", "demographic_background.dta"),
+  "edu_2011"        = rfile("CHARLS2011", "demographic_background.dta"),
   "psu_2013"        = file.path(DATA, "w2013", "PSU.dta"),
-  "biomarker_2015"  = file.path(RAW, "CHARLS2015", "Biomarker.dta"),
-  "demographic_2015"= file.path(RAW, "CHARLS2015", "Demographic_Background.dta"),
-  "behaviour_2015"  = file.path(RAW, "CHARLS2015", "Health_Status_and_Functioning.dta"),
-  "household_2015"  = file.path(RAW, "CHARLS2015", "Household_Income.dta"),
-  "members_2015"    = file.path(RAW, "CHARLS2015", "Household_Member.dta"),
-  "sample_2015"     = file.path(RAW, "CHARLS2015", "Sample_Infor.dta")
+  "biomarker_2015"  = rfile("CHARLS2015", "Biomarker.dta"),
+  "demographic_2015"= rfile("CHARLS2015", "Demographic_Background.dta"),
+  "behaviour_2015"  = rfile("CHARLS2015", "Health_Status_and_Functioning.dta"),
+  "household_2015"  = rfile("CHARLS2015", "Household_Income.dta"),
+  "members_2015"    = rfile("CHARLS2015", "Household_Member.dta"),
+  "sample_2015"     = rfile("CHARLS2015", "Sample_Infor.dta")
 )
 for (nm in names(files)) {
   ok <- file.exists(files[[nm]])
   add(paste0("file:", nm), files[[nm]], if (ok) "OK" else "MISSING",
-      if (ok) paste0(round(file.size(files[[nm]]) / 1048576, 1), " MB") else "not found")
+      if (ok) paste0(round(file.size(files[[nm]]) / 1048576, 1), " MB")
+      else if (!raw_ok && startsWith(files[[nm]], "<CHARLS_RAW>"))
+        "CHARLS_RAW 未设置"
+      else "not found")
 }
 
 # ---- 2. required variables --------------------------------------------------
@@ -99,21 +119,45 @@ for (p in c("haven", "dplyr", "tidyr", "ggplot2")) {
       else paste0("install.packages(\"", p, "\")"))
 }
 
-py_cand <- c(Sys.getenv("CHARLS_PYTHON", ""), unname(Sys.which(c("python", "python3", "py"))))
-py_cand <- py_cand[nzchar(py_cand) & file.exists(py_cand)]
+py_cand <- unique(c(Sys.getenv("CHARLS_PYTHON", ""),
+                    unname(Sys.which(c("python", "python3", "py")))))
+# PATH often exposes only one interpreter (and Windows may hand back an 8.3
+# short path). Look inside the ones WorkBuddy / conda manage as well, so a
+# usable interpreter is found instead of being reported missing.
+extra_roots <- c(path.expand("~/.workbuddy/binaries/python"),
+                 path.expand("~/miniconda3"), path.expand("~/anaconda3"),
+                 path.expand("~/miniforge3"), "/opt/conda", "/usr/local/miniconda3")
+for (r in extra_roots) {
+  if (!dir.exists(r)) next
+  py_cand <- c(py_cand,
+               list.files(r, pattern = "^(python|python3)(\\.exe)?$",
+                          recursive = TRUE, full.names = TRUE))
+}
+py_cand <- unique(py_cand)
+py_cand <- py_cand[nzchar(py_cand) & file.exists(py_cand) & !dir.exists(py_cand)]
+py_ok   <- function(p) identical(as.integer(suppressWarnings(
+  system2(p, c("-c", shQuote("import pymupdf")), stdout = FALSE, stderr = FALSE))), 0L)
+py_ver  <- function(p) tryCatch(trimws(paste(system2(p, "--version",
+                          stdout = TRUE, stderr = TRUE), collapse = " ")),
+                          error = function(e) "unknown")
 if (!length(py_cand)) {
   add("env:python", "-", "MISSING", "python not found on PATH")
   add("pkg:pymupdf", "-", "SKIP", "needs python first")
+  PY <- ""
 } else {
-  py <- py_cand[1]
-  ver <- tryCatch(system2(py, "--version", stdout = TRUE, stderr = TRUE),
-                  error = function(e) "unknown")
-  add("env:python", py, "OK", trimws(paste(ver, collapse = " ")))
-  st <- suppressWarnings(system2(py, c("-c", shQuote("import pymupdf")),
-                                 stdout = FALSE, stderr = FALSE))
-  okpy <- identical(as.integer(st), 0L)
-  add("pkg:pymupdf", py, if (okpy) "OK" else "MISSING",
-      if (okpy) "import pymupdf" else "pip install pymupdf")
+  # Several interpreters often sit on PATH and only some have PyMuPDF.
+  # Pick the first one that already imports it, rather than failing and
+  # making the user install a package into the wrong environment.
+  good <- py_cand[vapply(py_cand, py_ok, logical(1))]
+  PY   <- if (length(good)) good[1] else py_cand[1]
+  add("env:python", PY, "OK", py_ver(PY))
+  if (length(good)) {
+    add("pkg:pymupdf", PY, "OK", "import pymupdf")
+  } else {
+    add("pkg:pymupdf", PY, "MISSING", "pip install pymupdf")
+  }
+  # later steps must use the same interpreter
+  writeLines(PY, file.path(RES, "python_path.txt"))
 }
 
 # ---- 4. HTML -> PDF toolchain ----------------------------------------------
@@ -151,19 +195,37 @@ LBL <- c(
   "file:behaviour_2015"   = "2015 健康与功能（睡眠/吸烟/饮酒）",
   "file:household_2015"   = "2015 家庭收入（人均支出）",
   "file:members_2015"     = "2015 家庭成员（家庭规模）",
-  "file:sample_2015"      = "2015 样本信息（存活状态）"
+  "file:sample_2015"      = "2015 样本信息（存活状态）",
+  "env:r"                 = "R 语言环境",
+  "env:python"            = "Python 环境",
+  "pkg:haven"             = "R 包 haven（读 .dta）",
+  "pkg:dplyr"             = "R 包 dplyr（整理数据）",
+  "pkg:tidyr"             = "R 包 tidyr（数据变形）",
+  "pkg:ggplot2"           = "R 包 ggplot2（画图）",
+  "pkg:pymupdf"           = "Python 包 pymupdf（给 PDF 加页码）",
+  "tool:chrome"           = "Chrome / Edge（把网页转成 PDF）"
 )
 ST <- c(OK = "✅ 正常", MISSING = "❌ 缺失", ERROR = "❌ 读取失败", SKIP = "⏭ 已跳过")
+# details that are plain English in the CSV get a Chinese gloss in the .md
+DT <- c("not found" = "文件不存在",
+        "file missing" = "文件不存在，跳过变量检查",
+        "cannot read" = "文件读不出来，可能下载时损坏了",
+        "needs python first" = "要先有 Python",
+        "CHARLS_RAW 未设置" = "没告诉我在哪（见下方第 1 条）")
 zh <- function(x) {
   vapply(x, function(v) {
     k <- if (startsWith(v, "vars:")) sub("^vars:", "file:", v) else v
     if (k %in% names(LBL)) unname(LBL[[k]]) else v
   }, character(1), USE.NAMES = FALSE)
 }
+zdt <- function(x) {
+  vapply(x, function(v) if (v %in% names(DT)) unname(DT[[v]]) else v,
+         character(1), USE.NAMES = FALSE)
+}
 mk <- function(df) {
   if (!nrow(df)) return("_（无）_")
   c(paste0("| 检查项 | 状态 | 说明 |", "\n", "|---|---|---|"),
-    sprintf("| %s | %s | %s |", zh(df$item), ST[df$status], df$detail))
+    sprintf("| %s | %s | %s |", zh(df$item), ST[df$status], zdt(df$detail)))
 }
 
 sec_file <- out[grepl("^file:", out$item), ]
@@ -175,7 +237,7 @@ md <- c(
   "# 准备情况检查", "",
   paste0("- 时间：", format(Sys.time(), "%Y-%m-%d %H:%M")),
   paste0("- 项目目录：`", ROOT, "`"),
-  paste0("- 原始数据目录：`", RAW, "`"),
+  paste0("- 原始数据目录：", if (raw_ok) paste0("`", RAW, "`") else "_未找到（见「还差什么」第 1 条）_"),
   "", paste0("**总览：", n_ok, " 项正常，", n_miss, " 项缺失，",
              n_err, " 项失败，", n_skip, " 项跳过。**"),
   "", "## 一、CHARLS 数据文件", "", mk(sec_file), "",
@@ -187,22 +249,77 @@ md <- c(
 if (any(out$status %in% c("MISSING", "ERROR"))) {
   md <- c(md, "## 还差什么", "")
   miss_items <- out$item[out$status %in% c("MISSING", "ERROR")]
-  if (any(miss_items %in% c("file:exposure_2014", "file:psu_2013"))) {
+
+  # (0) raw release folder not found -- the first wall a new user hits
+  if (!raw_ok) {
     md <- c(md, paste0(
-      "- `Health_History.dta`、`PSU.dta` 在原始发布包里是压缩的，需要先解压一次：\n",
+      "- **没找到 CHARLS 原始数据文件夹（最要紧的一条）。** 本流程需要的是一个目录，",
+      "里面直接有 `CHARLS2011/`、`CHARLS2013_Dataset.zip`、`CHARLS2015/` 这些内容。\n",
+      "  把你的数据目录路径告诉我（macOS 例如 `/Users/你/Downloads/CHARLS`，",
+      "Windows 例如 `D:/data/CHARLS`），我设好 `CHARLS_RAW` 再重跑这一步。"))
+  }
+
+  # (0b) folder was found but looks wrong -- too many raw files missing
+  raw_files <- c("file:edu_2011", "file:biomarker_2015", "file:demographic_2015",
+                 "file:behaviour_2015", "file:household_2015", "file:members_2015",
+                 "file:sample_2015")
+  if (raw_ok && sum(miss_items %in% raw_files) >= 4) {
+    md <- c(md, paste0(
+      "- **CHARLS 数据目录可能指错了。** 现在指的是 `", RAW, "`，",
+      "它里面应该直接有 `CHARLS2011/`、`CHARLS2015/` 这些子文件夹。",
+      "如果它们其实在下一级（比如 `", RAW, "/test/` 或 `", RAW, "/data/`），",
+      "把真实路径告诉我，我改一下再重跑。"))
+  }
+
+  # (a) the two files that ship compressed in the public release
+  if (raw_ok && any(miss_items %in% c("file:exposure_2014", "file:psu_2013"))) {
+    md <- c(md, paste0(
+      "- `Health_History.dta`、`PSU.dta` 在原始发布包里是压缩的，要先解压一次。",
+      "**这一步我来做，你不用动手**（下面是实际执行的命令）：\n",
       "  `Rscript scripts/prep_data.R \"", ROOT, "\"`"))
   }
-  if (any(grepl("^pkg:", miss_items))) {
-    md <- c(md, paste0("- 缺 R 包：运行 `install.packages(c(",
-                       paste0("\"", sub("^pkg:", "", miss_items[grepl("^pkg:(haven|dplyr|tidyr|ggplot2)", miss_items)]),
-                              "\"", collapse = ", "), "))`"))
+
+  # (b) R packages -- guard against an empty vector
+  rpkg <- sub("^pkg:", "", miss_items[grepl("^pkg:(haven|dplyr|tidyr|ggplot2)$", miss_items)])
+  if (length(rpkg)) {
+    md <- c(md, paste0("- 缺 R 包，运行一次即可：`install.packages(c(",
+                       paste0("\"", rpkg, "\"", collapse = ", "), "))`"))
   }
-  if (any(miss_items %in% c("env:python", "pkg:pymupdf"))) {
-    md <- c(md, "- Python 或 PyMuPDF 缺失：`pip install pymupdf`；或用环境变量 `CHARLS_PYTHON` 指定解释器")
+
+  # (c) Python stack
+  if ("env:python" %in% miss_items) {
+    md <- c(md, paste0("- 没找到 Python。**让我装就行**（只在最后一步出 PDF 时用到，",
+                       "前面几步不受影响）；或者用环境变量 `CHARLS_PYTHON` 指向你已有的解释器"))
+  } else if ("pkg:pymupdf" %in% miss_items) {
+    md <- c(md, paste0("- 现在用的解释器（`", PY, "`）里没有 PyMuPDF。",
+                       "**这一步我来装，你不用打命令**：会执行 `", PY, " -m pip install pymupdf`。",
+                       "如果你想用别的解释器，设 `CHARLS_PYTHON` 即可"))
   }
+
+  # (d) Chrome / Edge
   if (any(miss_items == "tool:chrome")) {
-    md <- c(md, "- 没找到 Chrome/Edge：仅影响最后一步出 PDF，前四步不受影响。可用环境变量 `CHROME_PATH` 指定")
+    md <- c(md, paste0("- 没找到 Chrome/Edge：仅影响最后一步出 PDF，前四步不受影响。",
+                       "可用环境变量 `CHROME_PATH` 指定"))
   }
+
+  # (e) variables that did not match -> release-version mismatch
+  badvar <- miss_items[grepl("^vars:", miss_items)]
+  if (length(badvar)) {
+    md <- c(md, paste0("- 变量名对不上：", paste0("`", zh(badvar), "`", collapse = "、"),
+                       "。多半是 CHARLS 数据版本不同（本流程按 2011 / 2013 / 2015 的变量命名），",
+                       "把这一条和上表「说明」列发我"))
+  }
+
+  # (f) anything left over
+  known <- c("file:exposure_2014", "file:psu_2013", "env:python", "tool:chrome",
+             raw_files,
+             paste0("pkg:", c("haven", "dplyr", "tidyr", "ggplot2", "pymupdf")), badvar)
+  other <- setdiff(miss_items, known)
+  if (length(other)) {
+    md <- c(md, paste0("- 其它未就绪：", paste0("`", zh(other), "`", collapse = "、"),
+                       "，原因见上表「说明」列"))
+  }
+
   md <- c(md, "", "**结论：暂不能进入第 1 步，先把上面几项补齐。**")
 } else {
   md <- c(md, "## 结论", "",

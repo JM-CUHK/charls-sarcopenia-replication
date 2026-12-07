@@ -197,6 +197,10 @@ python  <skill>/scripts/04_manuscript.py   <项目根目录>
 python  <skill>/scripts/05_render_pdf.py   <项目根目录>
 ```
 
+**解释器用第 0 步挑好的那个**：读 `<项目根目录>/results/python_path.txt`，
+里面是第 0 步确认过、能 `import pymupdf` 的那个解释器。直接用 `python` 有可能
+挑到另一个没装 PyMuPDF 的环境，第 5 步就会挂。
+
 - **第 2 步**报：80 个估计已拟合，主结局 4 个 OR 是多少，与原文差多少。
 - **第 3 步**报：三张图各画了什么，主图在最终 PDF 里的尺寸。
 - **第 4–5 步**一起报：共几页、表和图在第几页，然后用 `present_files` 打开 PDF。
@@ -206,11 +210,17 @@ python  <skill>/scripts/05_render_pdf.py   <项目根目录>
 ## 七、路径配置
 
 原始 CHARLS 数据的位置由环境变量 `CHARLS_RAW` 指定，指向含 `CHARLS2011/`、
-`CHARLS2013/`、`CHARLS2015/` 的那一层目录。
+`CHARLS2013_Dataset.zip`、`CHARLS2015/` 的那一层目录。
 
 未设置时脚本会依次探测 `F:/CHARLS`、`C:/CHARLS`、`D:/CHARLS`、`E:/CHARLS`、
-`./CHARLS`、`../CHARLS`、`/data/CHARLS`、`~/CHARLS`。全部落空会明确报错并提示
-该设哪个变量。**不要为此去改脚本源码，也不要让用户去设环境变量——你在会话里设。**
+`./CHARLS`、`../CHARLS`、`/data/CHARLS`、`~/CHARLS` 以及这些下面的
+`test/`、`data/`、`raw/`、`原始数据/` 子目录，并且**要求该目录下确实有
+`CHARLS2015/` 之类的波次文件夹**才算命中——否则父目录会被误选中，
+结果是一堆文件报"不存在"却说不清原因。
+
+全部落空时第 0 步不会崩，而是照常写 `prep_check.md`，第一条就写"没找到数据文件夹，
+把路径告诉我"。**不要为此去改脚本源码，也不要让用户去设环境变量——你在会话里设。**
+用户报的路径如果是 `.../CHARLS` 但数据在 `.../CHARLS/test`，按后者设。
 
 ## 八、作者信息
 
