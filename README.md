@@ -44,7 +44,7 @@ Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SK
 
 ### 装不上怎么办：手动上传 zip
 
-1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip)（65 KB）
+1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip)（64 KB）
 2. 解压。里面只有一层目录，名字就叫 `charls-sarcopenia-replication`，**不需要改名**
 3. WorkBuddy 左侧「专家·技能·连接器」→「技能」→ 右上角「添加技能」→「上传技能」→ 把解压出来的这个目录拖进去
 
