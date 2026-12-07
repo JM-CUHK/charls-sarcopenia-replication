@@ -20,16 +20,18 @@ logistic 回归 → 森林图 → BMC 双栏稿件 PDF」全链路，每一步�
 
 ```text
 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
-下载 main 分支的 zip，解压后把顶层目录改名为 charls-sarcopenia-replication，
-移到 WorkBuddy 技能目录（按你所在系统判断：macOS/Linux 是 ~/.workbuddy/skills/，
+下载这个 zip：
+https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip
+解压后顶层目录名已经是 charls-sarcopenia-replication，不用改名；
+把整个目录移到 WorkBuddy 技能目录（按你所在系统判断：macOS/Linux 是 ~/.workbuddy/skills/，
 Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SKILL.md，
 最后告诉我装好了。
 ```
 
 ### 第 2 步：粘贴到一个新的 WorkBuddy 对话里，发送
 
-它会自己完成下载 → 解压 → 改名 → 放到位 → 校验。
-**你不需要打开 PowerShell，也不需要装 git。**
+它会自己完成下载 → 解压 → 放到位 → 校验。
+**你不需要打开 PowerShell，不需要装 git，也不需要手动改名。**
 
 ### 第 3 步：装完新开一个对话
 
@@ -42,13 +44,17 @@ Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SK
 
 ### 装不上怎么办：手动上传 zip
 
-1. 下载：[main.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip)
-2. 解压，把顶层目录 `charls-sarcopenia-replication-main` 改名为 `charls-sarcopenia-replication`
-3. WorkBuddy 左侧「专家·技能·连接器」→「技能」→ 右上角「添加技能」→「上传技能」→ 把这个目录（或压成的 zip）拖进去
+1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip)（65 KB）
+2. 解压。里面只有一层目录，名字就叫 `charls-sarcopenia-replication`，**不需要改名**
+3. WorkBuddy 左侧「专家·技能·连接器」→「技能」→ 右上角「添加技能」→「上传技能」→ 把解压出来的这个目录拖进去
 
 > **为什么不能直接在对话里说"安装这个技能"？**
 > WorkBuddy 的对话安装只能在**技能市场**里检索，本仓库没有上架市场，所以搜不到。
 > 必须走上面的目录安装或 zip 上传。
+
+想跟最新代码走（而不是最近一次发版）就用 main 分支的包：
+[main.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip)——
+那个解压出来是 `charls-sarcopenia-replication-main`，要多一步改名。
 
 ### 其它安装方式
 
