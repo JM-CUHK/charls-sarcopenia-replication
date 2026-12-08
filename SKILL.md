@@ -1,6 +1,6 @@
 ---
 name: charls-sarcopenia-replication
-description: 复现 CHARLS 生命历程体力活动与老年肌少症的横断面研究（BMC Geriatrics 2026;26:153）。当用户要求用 CHARLS 数据做"体力活动×肌少症"复现、按 AWGS 2019 判定肌少症、构建 4 暴露×5 结局×4 模型的逐步调整 logistic 回归、画森林图，或要产出 BMC 双栏版式的英文稿件 PDF 时使用。触发词：CHARLS 肌少症复现、生命历程体力活动、AWGS 2019、sarcopenia replication、BMC Geriatrics 版式、数据预览。
+description: 复现 CHARLS 生命历程体力活动与老年肌少症的横断面研究（BMC Geriatrics 2026;26:153）。当用户要求用 CHARLS 数据做"体力活动×肌少症"复现、按 AWGS 2019 判定肌少症、构建 4 暴露×5 结局×4 模型的逐步调整 logistic 回归、画森林图，或要产出 BMC 双栏版式的英文稿件 PDF、补充材料（Table S1–S3、Fig. S1）、投稿用 docx/TIFF 时使用。触发词：CHARLS 肌少症复现、生命历程体力活动、AWGS 2019、sarcopenia replication、BMC Geriatrics 版式、数据预览。
 agent_created: true
 ---
 
@@ -9,21 +9,40 @@ agent_created: true
 ## 这个 skill 做什么
 
 把 BMC Geriatrics 2026;26:153（Huang et al., CHARLS 2014 生命历程 × 2015 体检 →
-肌少症）的分析链完整复现一遍，并产出一份与原文版式一致的英文稿 PDF。
+肌少症）的分析链完整复现一遍，并产出**一整套可投稿的材料**：正文 PDF、补充材料
+PDF、可编辑表格 docx、600 dpi 图 TIFF。
 
-固定 **七个步骤**，脚本在 `scripts/`，全部可重跑：
+固定 **九个步骤**，脚本在 `scripts/`，全部可重跑：
 
 | 步骤 | 脚本 | 产出 | 要不要停下来等用户 |
 |---|---|---|---|
 | 0 准备确认 | `00_check_data.R`（必要时 `prep_data.R`） | `results/prep_check.md`、`data_check.csv` | **要**，逐项确认环境 |
-| 1 数据处理 | `01_cohort.R` | `data/analytic.rds`、`table1_full.csv`、`cohort_flow.csv` | 要 |
+| 1 数据处理 | `01_cohort.R` | `data/analytic.rds`、`data/excluded.rds`、`table1_full.csv`、`cohort_flow.csv` | 要 |
 | 1.5 数据确认 | `01b_data_review.R` | `data/analytic_clean.csv`、`data_preview.md/.html`、`data_dictionary.csv` | **要**，理解并认可数据后才能继续 |
 | 2 逐步调整 logistic 回归 | `02_models.R` | `models_long.csv`（80 个估计）、`table2_full.csv` | 要 |
+| 2b 补充表 | `02b_supp.R` | `supp_S2.csv`（亚组）、`supp_S3.csv`（分析 vs 排除样本） | 可合并汇报 |
 | 3 森林图 | `03_forest.R` | `fig1_forest.png`、`fig_forest_vs_published.png` | 要 |
-| 4 装配稿件 | `04_manuscript.py` | `manuscript.json` | 可合并汇报 |
-| 5 渲染 PDF | `05_render_pdf.py` | `manuscript.pdf` | 交付 |
+| 3b 流程图 | `03b_flow_chart.R` | `figS1_flow.png/.tif`（Fig. S1） | 可合并汇报 |
+| 4 装配稿件 | `04_manuscript.py` | `manuscript.json` + `supplementary.json` | 可合并汇报 |
+| 5 渲染 PDF | `05_render_pdf.py` | `manuscript.pdf`、`supplementary.pdf` | 交付 |
+| 6 投稿文件 | `06_export_submission.py` | `tables.docx`、`fig1_forest.tif` | 交付 |
 
 **第 0 步和第 1.5 步是两道闸门，没有用户明确确认不得越过。**
+
+### 交付清单（对齐原文的 2 表 1 图 + 补充材料）
+
+| 文件 | 内容 |
+|---|---|
+| `results/manuscript.pdf` | 正文 6 页：Table 1、Table 2、Fig. 1，BMC 双栏版式 |
+| `results/supplementary.pdf` | 补充材料 4 页：Table S1、S2、S3、Fig. S1，页码 S1–S4 |
+| `results/tables.docx` | 五张表的三线表可编辑版 |
+| `results/fig1_forest.tif`、`figS1_flow.tif` | 600 dpi LZW，投稿用 |
+
+**Table S1 是正文 Table 2 的重复**——原文就是这样：期刊要求表格单独提交，
+所以补充材料里又放了一份。照做即可，不要自作聪明删掉或合并。
+
+原文另外两个补充文件是 CHARLS 官方 CodeBook（2015 版 1,222 页、Life History 版
+1,102 页），属于数据手册，**不复现**。
 
 ---
 
@@ -188,22 +207,44 @@ Rscript <skill>/scripts/01b_data_review.R <项目根目录>
 
 ---
 
-## 六、第 2–5 步
+## 六、第 2–6 步
 
 ```bash
 Rscript <skill>/scripts/02_models.R        <项目根目录>
+Rscript <skill>/scripts/02b_supp.R         <项目根目录>
 Rscript <skill>/scripts/03_forest.R        <项目根目录>
+Rscript <skill>/scripts/03b_flow_chart.R   <项目根目录>
 python  <skill>/scripts/04_manuscript.py   <项目根目录>
 python  <skill>/scripts/05_render_pdf.py   <项目根目录>
+python  <skill>/scripts/05_render_pdf.py   <项目根目录> <项目根目录>/results/supplementary.json
+python  <skill>/scripts/06_export_submission.py <项目根目录>
 ```
 
 **解释器用第 0 步挑好的那个**：读 `<项目根目录>/results/python_path.txt`，
 里面是第 0 步确认过、能 `import pymupdf` 的那个解释器。直接用 `python` 有可能
 挑到另一个没装 PyMuPDF 的环境，第 5 步就会挂。
 
+`05_render_pdf.py` 的输出文件名跟着 json 名走：`manuscript.json` → `manuscript.pdf`，
+`supplementary.json` → `supplementary.pdf`。所以第 5 步要跑两次。
+
 - **第 2 步**报：80 个估计已拟合，主结局 4 个 OR 是多少，与原文差多少。
+- **第 2b 步**报：亚组表有几个 `NAd` 格子（表示该亚组人太少），以及分析样本与被
+  排除者的年龄差、性别构成差——这两个数字最能说明有没有选择偏倚。
 - **第 3 步**报：三张图各画了什么，主图在最终 PDF 里的尺寸。
-- **第 4–5 步**一起报：共几页、表和图在第几页，然后用 `present_files` 打开 PDF。
+- **第 3b 步**报：流程图链条（18,952 → … → 最终 n）和每一步排除人数。
+- **第 4–6 步**一起报：正文几页、补充材料几页、五张表在 `tables.docx` 里、
+  两张 TIFF 的像素与 dpi，然后用 `present_files` 打开两个 PDF。
+
+### 补做某一步
+
+前面几步都跑过、只想重出补充材料时，按依赖关系补：
+
+| 想重出 | 至少要重跑 |
+|---|---|
+| Table S2 / S3 | `02b_supp.R` → `04_manuscript.py` → `05_render_pdf.py supplementary.json` |
+| Fig. S1 | `03b_flow_chart.R` → `04_manuscript.py` → `05_render_pdf.py supplementary.json` |
+| docx / TIFF | `06_export_submission.py` |
+| 只改版式（页码、字体、表注） | `04_manuscript.py` → `05_render_pdf.py`（两个都要） |
 
 ---
 

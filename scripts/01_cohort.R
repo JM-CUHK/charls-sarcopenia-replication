@@ -182,12 +182,21 @@ rec("2014 and 2015 both completed", d)
 d <- d %>% filter(died == 0);                                             rec("  alive in 2015", d)
 d <- d %>% filter(!is.na(height) | !is.na(weight) | !is.na(grip));        rec("with physical exam", d)
 d <- d %>% filter(age >= 60);                                             rec("aged 60+", d)
+
+# snapshot before the outcome / demographic filters: Table S3 compares the
+# analytic sample against the people these next two lines drop
+d60 <- d
+
 d <- d %>% filter(!is.na(grip), !is.na(height), !is.na(weight),
                   !is.na(gait_4m), !is.na(chair_time));                   rec("with sarcopenia data", d)
 d <- d %>% filter(!is.na(age), !is.na(sex), !is.na(pa_raw));              rec("complete demographics", d)
 
 # ---------------------------------------------------------------- 5. covariates
-d <- d %>%
+# Wrapped in a function because Table S3 needs the same covariates on the
+# excluded rows as well. Every lookup table above is already one row per key,
+# so the joins cannot duplicate rows.
+make_covars <- function(df) {
+  df %>%
   left_join(edu_all, by = "ID") %>%
   left_join(psu, by = "communityID") %>%
   left_join(hinc, by = "householdID") %>%
@@ -219,6 +228,8 @@ d <- d %>%
     edu3 = factor(edu3, c("Less than middle school", "Middle school", "High school and above")),
     marital2 = factor(ifelse(marital == "Married", "Married", "Other"), c("Married", "Other"))
   )
+}
+d <- make_covars(d)
 
 # ---------------------------------------------------------------- 6. sarcopenia
 d <- d %>% mutate(
@@ -364,4 +375,17 @@ say(sprintf("  Non %d (%.1f%%) | Possible %d (%.1f%%) | Sarcopenia %d (%.1f%%)",
             sum(d$sarc3 == "Possible sarcopenia"), 100 * mean(d$sarc3 == "Possible sarcopenia"),
             sum(d$sarc3 == "Sarcopenia"), 100 * mean(d$sarc3 == "Sarcopenia")))
 say("\nSaved: analytic.rds, table1_full.csv, table1.csv, cohort_flow.csv, summary.json")
+
+# ---------------------------------------------------------------- 9. Table S3 input
+# People aged 60+ with a physical exam who were then dropped, with the same
+# covariates as the analytic sample, so 02b_supp.R can compare the two groups.
+excl <- make_covars(d60) %>% filter(!ID %in% d$ID) %>% distinct(ID, .keep_all = TRUE)
+# reuse the analytic sample's expenditure quartiles instead of recomputing
+# them inside the excluded group, otherwise the two columns are not comparable
+brk <- unique(quantile(d$pce, 0:4 / 4, na.rm = TRUE))
+excl <- excl %>% mutate(
+  pce_q = ifelse(is.na(pce), NA_integer_, as.integer(cut(pce, brk, include.lowest = TRUE)))
+)
+saveRDS(excl, file.path(DATA, "excluded.rds"))
+say("\nTable S3 input: ", nrow(excl), " excluded vs ", nrow(d), " analysed")
 writeLines(log_lines, file.path(LOGDIR, "01_cohort.log"))

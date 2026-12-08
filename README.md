@@ -44,7 +44,7 @@ Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SK
 
 ### 装不上怎么办：手动上传 zip
 
-1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip)（64 KB）
+1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip)（65 KB）
 2. 解压。里面只有一层目录，名字就叫 `charls-sarcopenia-replication`，**不需要改名**
 3. WorkBuddy 左侧「专家·技能·连接器」→「技能」→ 右上角「添加技能」→「上传技能」→ 把解压出来的这个目录拖进去
 
@@ -95,9 +95,13 @@ Rscript scripts/00_check_data.R    .   # 第 0 步 准备确认：数据 + 变�
 Rscript scripts/01_cohort.R        .   # 第 1 步 人群 / 暴露 / 结局 / 协变量 / Table 1
 Rscript scripts/01b_data_review.R  .   # 第 1.5 步 导出可读数据表 + 变量字典 + 预览页
 Rscript scripts/02_models.R        .   # 第 2 步 4 暴露 × 5 结局 × 4 模型
+Rscript scripts/02b_supp.R         .   # 第 2b 步 亚组表 + 排除样本比较（Table S2/S3）
 Rscript scripts/03_forest.R        .   # 第 3 步 森林图
-python  scripts/04_manuscript.py   .   # 第 4 步 装配稿件
-python  scripts/05_render_pdf.py   .   # 第 5 步 渲染 PDF
+Rscript scripts/03b_flow_chart.R   .   # 第 3b 步 队列流程图（Fig. S1）
+python  scripts/04_manuscript.py   .   # 第 4 步 装配正文 + 补充材料
+python  scripts/05_render_pdf.py   .   # 第 5 步 渲染正文 PDF
+python  scripts/05_render_pdf.py   . results/supplementary.json   # 补充材料 PDF
+python  scripts/06_export_submission.py .   # 第 6 步 docx 表格 + TIFF 图
 ```
 
 `prep_data.R` 只做一件事：把 `Health_History.zip` 和 `CHARLS2013_Dataset.zip` 里的
@@ -188,7 +192,13 @@ export CHARLS_RAW=/path/to/CHARLS
 | `results/table2_full.csv` | OR 表，4 暴露 × 5 结局 × 4 模型，论文嵌套版式 |
 | `results/models_long.csv` | 80 个估计值（OR、95%CI、P、n） |
 | `results/fig1_forest.png` | 表格式森林图（Unadjusted + Adjusted 双栏） |
-| `results/manuscript.json` / `.pdf` | BMC 双栏英文稿，A4，含页眉页码 |
+| `results/supp_S2.csv` | 亚组分析：男/女 × 城/乡，Model 4 |
+| `results/supp_S3.csv` | 分析样本（6,635）与被排除者（890）的基线比较 |
+| `results/figS1_flow.png` / `.tif` | 队列流程图，180 mm 宽，600 dpi |
+| `results/manuscript.json` / `.pdf` | 正文 6 页，BMC 双栏版式，含页眉页码 |
+| `results/supplementary.json` / `.pdf` | 补充材料 4 页：Table S1–S3 + Fig. S1，页码 S1–S4 |
+| `results/tables.docx` | 五张表的三线表可编辑版（跨页重复表头） |
+| `results/fig1_forest.tif` | 投稿用图，600 dpi LZW |
 
 ---
 

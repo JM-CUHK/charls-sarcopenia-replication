@@ -128,30 +128,40 @@ def build_html(ms, root):
     blocks = []
 
     # ---- front matter ----
+    # A supplement has no authors: just the title, a line naming the article it
+    # belongs to, and a contents list.
     affs = "".join(
         '<div class="affil"><sup>%s</sup>%s</div>' % (esc(k), v)
         for k, v in ms.get("affiliations", {}).items()
     )
     corr = ms.get("corresponding", "")
-    blocks.append(
-        '<div class="front">'
-        '<h1 class="title">%s</h1>'
-        '<div class="authors">%s</div>%s'
-        '<div class="corr">%s</div>'
-        "</div>" % (esc(ms["title"]), author_block(ms), affs, corr)
-    )
+    front = ['<h1 class="title">%s</h1>' % esc(ms["title"])]
+    if ms.get("subtitle"):
+        front.append('<div class="subtitle">%s</div>' % esc(ms["subtitle"]))
+    if ms.get("authors"):
+        front.append('<div class="authors">%s</div>' % author_block(ms))
+    if affs:
+        front.append(affs)
+    if corr:
+        front.append('<div class="corr">%s</div>' % corr)
+    if ms.get("contents"):
+        front.append(
+            '<div class="contents"><b>Contents</b><ol>%s</ol></div>'
+            % "".join("<li>%s</li>" % esc(c) for c in ms["contents"]))
+    blocks.append('<div class="front">%s</div>' % "".join(front))
 
     # ---- abstract ----
     ab = ms.get("abstract", {})
-    ab_parts = "".join(
-        '<p><span class="rh">%s</span> %s</p>' % (esc(k), v) for k, v in ab.items()
-    )
-    kw = ms.get("keywords", [])
-    blocks.append(
-        '<div class="abstract"><h2>Abstract</h2>%s</div>'
-        '<div class="keywords"><b>Keywords:</b> %s</div>'
-        % (ab_parts, ", ".join(esc(k) for k in kw))
-    )
+    if ab:
+        ab_parts = "".join(
+            '<p><span class="rh">%s</span> %s</p>' % (esc(k), v) for k, v in ab.items()
+        )
+        kw = ms.get("keywords", [])
+        blocks.append(
+            '<div class="abstract"><h2>Abstract</h2>%s</div>'
+            '<div class="keywords"><b>Keywords:</b> %s</div>'
+            % (ab_parts, ", ".join(esc(k) for k in kw))
+        )
 
     # ---- body: alternate two-column text blocks and full-width blocks ----
     chunks = []
@@ -163,7 +173,8 @@ def build_html(ms, root):
             buf.clear()
 
     for sec in ms.get("sections", []):
-        buf.append("<h2>%s</h2>" % esc(sec["heading"]))
+        if sec.get("heading"):
+            buf.append("<h2>%s</h2>" % esc(sec["heading"]))
         if sec.get("paras"):
             buf.append(render_paragraphs(sec["paras"]))
         for sub in sec.get("subsections", []):
@@ -230,13 +241,14 @@ def stamp(pdf_path, ms):
     doc = fitz.open(pdf_path)
     n = doc.page_count
     left = ms.get("running_head", "")
+    pre = ms.get("page_prefix", "")          # "" for the manuscript, "S" for the supplement
     for i, page in enumerate(doc):
         w = page.rect.width
         y = 28
         if left:
             page.insert_text((46, y), left, fontname="tiro", fontsize=7.5,
                              color=(0.35, 0.35, 0.35))
-        right = "Page %d of %d" % (i + 1, n)
+        right = "Page %s%d of %s%d" % (pre, i + 1, pre, n)
         tw = fitz.get_text_length(right, fontname="tiro", fontsize=7.5)
         page.insert_text((w - 46 - tw, y), right, fontname="tiro", fontsize=7.5,
                          color=(0.35, 0.35, 0.35))
@@ -248,23 +260,25 @@ def stamp(pdf_path, ms):
 
 def main():
     root = (Path(sys.argv[1]).resolve() if len(sys.argv) > 1
-            else Path("F:/CHARLS/sarcopenia_replicate"))
+            else Path.cwd())
     mpath = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else root / "results" / "manuscript.json"
     if not mpath.exists():
-        raise SystemExit("manuscript.json not found: %s" % mpath)
+        raise SystemExit("%s not found. Pass the json path as the second argument, or run "
+                         "04_manuscript.py first." % mpath)
 
     ms = json.loads(mpath.read_text(encoding="utf-8"))
+    stem = mpath.stem                       # "manuscript" or "supplementary"
     for sec in ms.get("sections", []):
         if sec.get("figure"):
             sec["figure"]["_root"] = str(root)
 
     outdir = root / "output"
     outdir.mkdir(parents=True, exist_ok=True)
-    html_path = outdir / "manuscript.html"
+    html_path = outdir / ("%s.html" % stem)
     html_path.write_text(build_html(ms, root), encoding="utf-8")
 
-    raw = outdir / "manuscript_raw.pdf"
-    final = root / "results" / "manuscript.pdf"
+    raw = outdir / ("%s_raw.pdf" % stem)
+    final = root / "results" / ("%s.pdf" % stem)
     final.parent.mkdir(parents=True, exist_ok=True)
 
     chrome_pdf(find_chrome(), html_path, raw)

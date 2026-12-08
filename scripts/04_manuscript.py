@@ -507,6 +507,123 @@ def main():
     print("  Table 1 rows: %d   Table 2 rows: %d   references: %d"
           % (len(rows1), len(rows2), len(REFS)))
 
+    build_supplementary(root, ms["title"], hdr2, rows2, style2, sample_note)
+
+
+def build_supplementary(root, article_title, hdr2, rows2, style2, sample_note):
+    """Write results/supplementary.json: Tables S1-S3 and Fig. S1.
+
+    Table S1 is a reprint of main Table 2 -- that is what the original article
+    ships, because the journal wants tables in a separate submission file.
+    """
+    res = root / "results"
+
+    # ---- Table S1: same rows as Table 2, relabelled ------------------------
+    rows_s1 = [list(r) for r in rows2]
+
+    # ---- Table S2: subgroup analysis ---------------------------------------
+    s2_csv = res / "supp_S2.csv"
+    if not s2_csv.exists():
+        print("  supp_S2.csv missing — run 02b_supp.R first.")
+        return
+    raw2 = read_csv(s2_csv)
+    hdr_s2 = ["", "N", "Male", "Female", "Urban", "Rural"]
+    rows_s2, style_s2 = [], []
+    for i, r in enumerate(raw2):
+        lab = rows2[i][0] if i < len(rows2) else r["label"]
+        rows_s2.append([lab, r["N"], r["Male"], r["Female"], r["Urban"], r["Rural"]])
+        style_s2.append(style2[i] if i < len(style2) else "")
+
+    # ---- Table S3: analytic vs excluded ------------------------------------
+    raw3 = read_csv(res / "supp_S3.csv")
+    n_an = n_ex = ""
+    smry = res / "supp_summary.json"
+    if smry.exists():
+        js = json.loads(smry.read_text(encoding="utf-8"))
+        n_an = format(js["n_analyzed"], ",")
+        n_ex = format(js["n_excluded"], ",")
+    hdr_s3 = ["Characteristic",
+              "Analytic sample (n = %s)" % n_an if n_an else "Analytic sample",
+              "Excluded (n = %s)" % n_ex if n_ex else "Excluded",
+              "P value"]
+    rows_s3, style_s3 = [], []
+    for r in raw3:
+        if r["var"]:
+            rows_s3.append(["<b>%s</b>" % r["var"], r["analyze"], r["excluded"], r["p"]])
+            style_s3.append("grp")
+        else:
+            rows_s3.append(["&nbsp;&nbsp;%s" % r["level"], r["analyze"], r["excluded"], r["p"]])
+            style_s3.append("")
+
+    sections = [
+        {"heading": "", "table": {
+            "label": "Table S1",
+            "caption": "Associations between physical activity across life stages and odds of "
+                       "sarcopenia and related outcomes",
+            "header": hdr2, "rows": rows_s1, "row_style": style2, "html": True,
+            "note": "CI, confidence interval; LMM, low muscle mass; LMP, low physical performance; "
+                    "LMS, low muscle strength; PA, physical activity. <sup>a</sup>Age-stage groups "
+                    "can overlap; each stage is compared with participants who did not report "
+                    "activity at that stage, and PA (Never) is the reference only for PA (Any "
+                    "stage). <sup>b</sup>Model 1 unadjusted; Model 2 adjusted for age and sex; "
+                    "Model 3 additionally adjusted for residence, education, per capita "
+                    "expenditure and marital status; Model 4 additionally adjusted for smoking, "
+                    "alcohol consumption and sleep duration. <sup>c</sup>Components of the "
+                    "sarcopenia definition. " + sample_note,
+        }},
+        {"heading": "", "table": {
+            "label": "Table S2",
+            "caption": "Associations between physical activity across life stages and odds of "
+                       "sarcopenia and related outcomes, by sex and area of residence "
+                       "(subgroup analysis)",
+            "header": hdr_s2, "rows": rows_s2, "row_style": style_s2, "html": True,
+            "note": "CI, confidence interval; LMM, low muscle mass; LMP, low physical performance; "
+                    "LMS, low muscle strength; PA, physical activity. All estimates are from "
+                    "Model 4. <sup>a</sup>Age-stage groups can overlap; each stage is compared "
+                    "with participants who did not report activity at that stage, and PA (Never) "
+                    "is the reference only for PA (Any stage). <sup>c</sup>Components of the "
+                    "sarcopenia definition. <sup>d</sup>Too few participants in this subgroup to "
+                    "fit the model.",
+        }},
+        {"heading": "", "table": {
+            "label": "Table S3",
+            "caption": "Baseline characteristics of the analytic sample and of participants "
+                       "excluded for missing data",
+            "header": hdr_s3, "rows": rows_s3, "row_style": style_s3, "html": True,
+            "note": "PCE, per capita expenditure; PA, physical activity. Values are n (%) unless "
+                    "stated otherwise. <sup>a</sup>PCE is divided into quartiles of the analytic "
+                    "sample, Q1 being the lowest quarter. <sup>b</sup>P values are from the "
+                    "chi-square test for categorical variables and Welch's t-test for continuous "
+                    "variables.",
+        }},
+        {"heading": "", "figure": {
+            "label": "Fig. S1",
+            "path": "results/figS1_flow.png",
+            "caption": "Flow of participants through the study.",
+        }},
+    ]
+
+    supp = {
+        "title": "Supplementary Material",
+        "subtitle": article_title,
+        "running_head": "Supplementary material",
+        "page_prefix": "S",
+        "contents": [
+            "Table S1. Associations between physical activity across life stages and odds of "
+            "sarcopenia and related outcomes",
+            "Table S2. The same associations by sex and area of residence (subgroup analysis)",
+            "Table S3. Baseline characteristics of the analytic sample and of participants "
+            "excluded for missing data",
+            "Fig. S1. Flow of participants through the study",
+        ],
+        "sections": sections,
+    }
+    p = res / "supplementary.json"
+    p.write_text(json.dumps(supp, ensure_ascii=False, indent=1), encoding="utf-8")
+    print("supplementary.json written: %s" % p)
+    print("  Table S2 rows: %d   Table S3 rows: %d   figures: 1"
+          % (len(rows_s2), len(rows_s3)))
+
 
 if __name__ == "__main__":
     main()
