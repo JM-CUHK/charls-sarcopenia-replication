@@ -70,25 +70,27 @@ PDF、可编辑表格 docx、600 dpi 图 TIFF。
 用户把下面这段贴进任意一个新对话，你（WorkBuddy）负责执行：
 
 > 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
-> 下载 main 分支的 zip，解压后把顶层目录改名为 `charls-sarcopenia-replication`，
-> 移到 WorkBuddy 技能目录（**按你所在系统判断**：macOS/Linux 是 `~/.workbuddy/skills/`，
+> 下载这个 zip：
+> https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip
+> 解压后顶层目录名已经是 charls-sarcopenia-replication，不用改名；
+> 移到 WorkBuddy 技能目录（按你所在系统判断：macOS/Linux 是 `~/.workbuddy/skills/`，
 > Windows 是 `%USERPROFILE%\.workbuddy\skills\`），确认该目录下直接有 `SKILL.md`，
-> 最后告诉我要新开一个对话才会生效。
+> 最后告诉我装好了。
 
 你需要做的：
 
-1. 下载 `https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip`
-2. 解压，把顶层目录 `charls-sarcopenia-replication-main` 改名为 `charls-sarcopenia-replication`
+1. 下载 `https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip`
+2. 解压。**里面只有一层目录，名字已经正确，不要改名**
 3. 移到 WorkBuddy 技能目录。**先判断系统再拼路径，不要照抄 Windows 路径**：
    - macOS / Linux：`~/.workbuddy/skills/`（即 `$HOME/.workbuddy/skills/`）
-   - Windows：`%USERPROFILE%\.workbuddy\skills\`（即 `C:\Users\<用户名>\.workbuddy\skills\`）
+   - Windows：`%USERPROFILE%\.workbuddy\skills\`（即 `C://Users//<用户名>//.workbuddy//skills//`）
    - 不确定时先 `ls ~/.workbuddy` 探一下，目录存在就用它
-4. 检查 `SKILL.md` 在目录根、`scripts/` 下有 8 个脚本
+4. 检查 `SKILL.md` 在目录根、`scripts/` 下有 **11 个脚本**（含 `02b_supp.R`、
+   `03b_flow_chart.R`、`06_export_submission.py`）
 5. 告诉用户：**关掉这个对话、新开一个**，技能才会被加载
 
-不需要 git，也不要求用户装 git。
-
-> 不要鼓励用户执行 `setx`、`export`、`chmod` 这类命令。所有环境准备都在会话里替用户完成。
+不需要 git，也不要求用户装 git。Release 的 zip 是按 tag 冻结的；想跟未发版代码走，
+才用 `main.zip`（那个解压出来带 `-main` 后缀，要多一步改名）。
 
 ---
 
@@ -368,9 +370,12 @@ $CHARLS_RAW/
 - `scripts/01_cohort.R` — 人群 / 暴露 / 结局 / 协变量 / Table 1
 - `scripts/01b_data_review.R` — 导出可读数据表、变量字典、预览页
 - `scripts/02_models.R` — 4 暴露 × 5 结局 × 4 模型
+- `scripts/02b_supp.R` — Table S2（亚组）、Table S3（分析 vs 排除样本）
 - `scripts/03_forest.R` — 森林图
-- `scripts/04_manuscript.py` — 装配稿件
-- `scripts/05_render_pdf.py` — 渲染 PDF
+- `scripts/03b_flow_chart.R` — 队列流程图（Fig. S1）
+- `scripts/04_manuscript.py` — 装配正文 + 补充材料
+- `scripts/05_render_pdf.py` — 渲染 PDF（正文、补充材料各跑一次）
+- `scripts/06_export_submission.py` — docx 三线表 + 600 dpi TIFF
 - `assets/bmc_template.html` — BMC 双栏 CSS 模板（A4，17/15/16mm 页边距，Times 9.4pt）
 - `assets/references.json` — 原文 50 条参考文献
 - `assets/author.example.json` — 作者信息模板
