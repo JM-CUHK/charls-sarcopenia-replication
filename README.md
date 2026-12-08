@@ -36,9 +36,9 @@ Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SK
 ### 第 3 步：装完新开一个对话
 
 技能清单是在会话初始化时注入的。装完这个对话里点名也能用，但**新开一个**才能让它
-按语义自动匹配（你说"复现肌少症研究"它就自己接上）。
+按语义自动匹配（你说「开始CHARLS分析」它就自己接上）。
 
-装好后这样用：说一句「用 CHARLS 数据复现肌少症研究」即可。
+装好后这样用：说一句「开始CHARLS分析」即可。
 
 ---
 
@@ -86,7 +86,7 @@ git clone https://github.com/JM-CUHK/charls-sarcopenia-replication.git \
 
 ## 使用
 
-在 WorkBuddy 对话里说「用 CHARLS 数据复现肌少症研究」，或直接跑脚本：
+在 WorkBuddy 对话里说「开始CHARLS分析」，或直接跑脚本：
 
 ```bash
 # 在项目根目录执行，默认 F:/CHARLS/sarcopenia_replicate，可传参覆盖

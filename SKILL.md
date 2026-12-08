@@ -1,6 +1,6 @@
 ---
 name: charls-sarcopenia-replication
-description: 复现 CHARLS 生命历程体力活动与老年肌少症的横断面研究（BMC Geriatrics 2026;26:153）。当用户要求用 CHARLS 数据做"体力活动×肌少症"复现、按 AWGS 2019 判定肌少症、构建 4 暴露×5 结局×4 模型的逐步调整 logistic 回归、画森林图，或要产出 BMC 双栏版式的英文稿件 PDF、补充材料（Table S1–S3、Fig. S1）、投稿用 docx/TIFF 时使用。触发词：CHARLS 肌少症复现、生命历程体力活动、AWGS 2019、sarcopenia replication、BMC Geriatrics 版式、数据预览。
+description: 复现 CHARLS 生命历程体力活动与老年肌少症的横断面研究（BMC Geriatrics 2026;26:153）。当用户要求用 CHARLS 数据做"体力活动×肌少症"复现、按 AWGS 2019 判定肌少症、构建 4 暴露×5 结局×4 模型的逐步调整 logistic 回归、画森林图，或要产出 BMC 双栏版式的英文稿件 PDF、补充材料（Table S1–S3、Fig. S1）、投稿用 docx/TIFF 时使用。入口语：**「开始CHARLS分析」**（用户这样说就从头开始走这套流程）。触发词：开始CHARLS分析、开始 CHARLS 分析、CHARLS 肌少症复现、生命历程体力活动、AWGS 2019、sarcopenia replication、BMC Geriatrics 版式、数据预览。
 agent_created: true
 ---
 
@@ -11,6 +11,9 @@ agent_created: true
 把 BMC Geriatrics 2026;26:153（Huang et al., CHARLS 2014 生命历程 × 2015 体检 →
 肌少症）的分析链完整复现一遍，并产出**一整套可投稿的材料**：正文 PDF、补充材料
 PDF、可编辑表格 docx、600 dpi 图 TIFF。
+
+用户说**「开始CHARLS分析」**，意思就是从第 0 步开始把这套流程跑完，只在那两道
+闸门停下来问；不用再回头问"要做什么"。
 
 固定 **九个步骤**，脚本在 `scripts/`，全部可重跑：
 
