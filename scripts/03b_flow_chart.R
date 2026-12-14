@@ -1,103 +1,57 @@
-# =============================================================================
-# 03b_flow_chart.R  —  STEP 3b  Supplementary Fig. S1 (participant flow chart)
-#
-# Draws the CONSORT-style flow diagram the original article ships as its first
-# supplementary PDF: a vertical chain of boxes with the number excluded at each
-# step hanging off to the right.
-#
-# Inputs : results/cohort_flow.csv
-# Outputs: results/figS1_flow.png / .tif  (180 mm wide, 600 dpi)
-# Usage  : Rscript 03b_flow_chart.R [PROJECT_ROOT]
-# =============================================================================
-
-suppressPackageStartupMessages({ library(ggplot2); library(dplyr) })
-
-args <- commandArgs(trailingOnly = TRUE)
-ROOT <- if (length(args) >= 1) args[1] else getwd()
-RES  <- file.path(ROOT, "results")
-dir.create(RES, recursive = TRUE, showWarnings = FALSE)
-
-flow <- read.csv(file.path(RES, "cohort_flow.csv"), stringsAsFactors = FALSE)
-stopifnot(nrow(flow) == 6)
-
-n <- flow$n
-comma <- function(x) formatC(x, format = "d", big.mark = ",")
-# exclusions: everyone lost between two consecutive steps
-dropped <- c(NA, head(n, -1) - n[-1])
-drop_lab <- c(
-  NA,
-  "Died before the 2015 wave",
-  "Without a physical examination",
-  "Aged <60 years",
-  "Missing sarcopenia components",
-  "Missing demographic data"
-)
-
-box_lab <- c(
-  sprintf("Participants who completed both the\n2014 life history and 2015 surveys\n(n = %s)", comma(n[1])),
-  sprintf("Alive in 2015\n(n = %s)", comma(n[2])),
-  sprintf("With a physical examination\n(n = %s)", comma(n[3])),
-  sprintf("Aged \u2265 60 years\n(n = %s)", comma(n[4])),
-  sprintf("With complete sarcopenia data\n(n = %s)", comma(n[5])),
-  sprintf("Analytic sample, complete covariates\n(n = %s)", comma(n[6]))
-)
-
-k       <- length(n)
-h       <- 0.105                     # box height (y units)
-gap     <- 0.052                     # vertical gap between boxes
-top     <- 0.985
-y_top   <- top - (0:(k - 1)) * (h + gap)
-y_bot   <- y_top - h
-y_mid   <- (y_top + y_bot) / 2
-# each exclusion is taken out of the connector between two boxes, so the
-# side box is centred on the gap, not on the box below it
-y_gap   <- (y_bot[-k] + y_top[-1]) / 2
-
-CX      <- 0.34                      # centre of the main chain
-BW      <- 0.40                      # main box width
-EX      <- 0.845                     # centre of the exclusion boxes
-EW      <- 0.29                      # exclusion box width
-
-main_df <- data.frame(xmin = CX - BW / 2, xmax = CX + BW / 2,
-                      ymin = y_bot, ymax = y_top, lab = box_lab)
-drop_df <- data.frame(xmin = EX - EW / 2, xmax = EX + EW / 2,
-                      ymin = y_gap - h * 0.36, ymax = y_gap + h * 0.36,
-                      lab = sprintf("%s\n(n = %s)", drop_lab[-1], comma(dropped[-1])))
-
-# vertical connectors between consecutive main boxes
-vlines <- data.frame(x = CX, xend = CX,
-                     y = y_bot[-k] - 0.004, yend = y_top[-1] + 0.012)
-
-# horizontal connectors from each gap to its exclusion box
-hlines <- data.frame(x = CX, xend = EX - EW / 2 - 0.012,
-                     y = y_gap, yend = y_gap)
-
-p <- ggplot() +
-  geom_rect(data = main_df, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-            fill = "white", colour = "black", linewidth = 0.45) +
-  geom_rect(data = drop_df, aes(xmin = xmin, xmax = xmax, ymin = ymin, ymax = ymax),
-            fill = "grey96", colour = "black", linewidth = 0.35) +
-  geom_segment(data = vlines, aes(x = x, xend = xend, y = y, yend = yend),
-               linewidth = 0.4,
-               arrow = arrow(length = unit(1.5, "mm"), type = "closed")) +
-  geom_segment(data = hlines, aes(x = x, xend = xend, y = y, yend = yend),
-               linewidth = 0.35, linetype = "solid",
-               arrow = arrow(length = unit(1.3, "mm"), type = "closed")) +
-  geom_text(data = main_df, aes(x = (xmin + xmax) / 2, y = (ymin + ymax) / 2, label = lab),
-            family = "serif", size = 2.85, lineheight = 0.95) +
-  geom_text(data = drop_df, aes(x = (xmin + xmax) / 2, y = (ymin + ymax) / 2, label = lab),
-            family = "serif", size = 2.6, lineheight = 0.95) +
-  coord_cartesian(xlim = c(0.06, 0.99), ylim = c(0.012, 1.0), expand = FALSE) +
-  theme_void() +
-  theme(plot.margin = margin(2, 2, 2, 2))
-
-W <- 180 / 25.4                       # 180 mm, the printed text width
-H <- W * 0.60
-
-ggsave(file.path(RES, "figS1_flow.png"), p, width = W, height = H, dpi = 600, bg = "white")
-ggsave(file.path(RES, "figS1_flow.tif"), p, width = W, height = H, dpi = 600,
-       bg = "white", compression = "lzw")
-
-cat(sprintf("Saved: figS1_flow.png / .tif  (%.1f x %.1f mm)\n", W * 25.4, H * 25.4))
-cat(sprintf("  chain: %s\n", paste(format(n, big.mark = ","), collapse = " -> ")))
-cat(sprintf("  excluded: %s\n", paste(format(dropped[-1], big.mark = ","), collapse = ", ")))
+# Supplementary participant flow, based on the two input files and cohort log.
+library(grid)
+args <- commandArgs(TRUE)
+RES <- file.path(if(length(args)) args[1] else getwd(), "results")
+path <- file.path(RES,"survey_counts.csv")
+if(!file.exists(path)) stop("Missing survey_counts.csv. Re-run 01_cohort.R first.")
+waves <- read.csv(path)
+n <- read.csv(file.path(RES,"cohort_flow.csv"))$n
+stopifnot(all(waves$wave==2014:2015), length(n)==6, all(diff(n)<=0), all(waves$n>=n[1]))
+lost <- waves$n-n[1]
+draw <- function() {
+  grid.newpage()
+  pushViewport(viewport(xscale=c(0,610),yscale=c(402,0)))
+  u <- function(x) unit(x,"native")
+  box <- function(x,y,w,h) grid.rect(u(x),u(y),unit(w/610,"npc"),unit(h/402,"npc"),
+    just=c("left","top"),gp=gpar(fill="#FCF9EB",col="#30373B",lwd=1.45))
+  line <- function(x,y,X,Y,end=FALSE) grid.segments(u(x),u(y),u(X),u(Y),
+    arrow=if(end) arrow(length=unit(2.4,"mm"),angle=20,type="closed"),
+    gp=gpar(col="#30373B",fill="#30373B",lwd=1.3))
+  txt <- function(x,y,s,b=FALSE,j="left") grid.text(s,u(x),u(y),just=j,
+    gp=gpar(fontfamily="serif",fontsize=10,fontface=if(b) "bold" else "plain"))
+  entry <- function(x,y,v,s) {
+    txt(x,y,v,TRUE,"right")
+    txt(x+4,y,s)
+  }
+  for(i in 1:2) {
+    x <- c(114,401)[i]
+    box(x-94,20,188,44)
+    entry(x-51,34,waves$n[i],"Participants recorded in")
+    txt(x,51,c("CHARLS 2014 life history survey","CHARLS 2015 sample file")[i],j="center")
+    line(x,64,x,75)
+  }
+  line(114,75,401,75)
+  line(256,75,256,162,TRUE)
+  line(256,118,307,118,TRUE)
+  box(307,90,284,56)
+  entry(343,101,sum(lost),"Participants excluded")
+  entry(362,118,lost[2],"Without a matching 2014 record")
+  entry(362,135,lost[1],"Without a matching 2015 record")
+  box(118,162,278,45)
+  entry(168,184,n[1],"Participants matched across both surveys")
+  line(256,207,256,340,TRUE)
+  line(256,273,307,273,TRUE)
+  box(307,218,284,111)
+  entry(343,230,n[1]-n[6],"Participants excluded")
+  reasons <- c("Not confirmed alive in 2015","Without a physical examination",
+               "Aged <60 or missing age","Missing sarcopenia data","Missing demographic data")
+  for(i in 1:5) entry(362,230+17*i,-diff(n)[i],reasons[i])
+  box(115,340,283,42)
+  entry(177,361,n[6],"Participants in the analytic sample")
+}
+png(file.path(RES,"figS1_flow.png"),width=7.09,height=4.67,units="in",res=600)
+draw()
+dev.off()
+tiff(file.path(RES,"figS1_flow.tif"),width=7.09,height=4.67,units="in",res=600,compression="lzw")
+draw()
+dev.off()

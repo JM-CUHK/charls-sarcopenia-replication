@@ -32,11 +32,17 @@ PDF、可编辑表格 docx、600 dpi 图 TIFF。
 
 **第 0 步和第 1.5 步是两道闸门，没有用户明确确认不得越过。**
 
+### 课堂图表验收
+
+旧项目若缺少 survey_counts.csv，从 01 重跑。02b 必须重新生成四档教育和五行 PA 的 S3。第 6 步导出后运行 07_check_layout.py，失败时检查上游数据和表格顺序。不得用论文数字替换模型结果。
+
+逐页对照论文第 5–7 页和附件。五表正文行数依次为 34、25、25、25、30。检查表头、缩进、脚注、置信区间与数字有无重叠。Fig. 1 应有 25 行、两组 0/1/2 线性刻度、交替底色、右侧四色图例。图中沿用 Table 2 的 LMP 和 Possible sarcopenia。Fig. S1 应有两期入口和两组排除框。汇报时分开说明版式、实际样本差异和对照组定义，不能把结构检查通过表述成逐像素一致。
+
 ### 交付清单（对齐原文的 2 表 1 图 + 补充材料）
 
 | 文件 | 内容 |
 |---|---|
-| `results/manuscript.pdf` | 正文 6 页：Table 1、Table 2、Fig. 1，BMC 双栏版式 |
+| `results/manuscript.pdf` | 正文：Table 1、Table 2、Fig. 1，BMC 双栏版式 |
 | `results/supplementary.pdf` | 补充材料 4 页：Table S1、S2、S3、Fig. S1，页码 S1–S4 |
 | `results/tables.docx` | 五张表的三线表可编辑版 |
 | `results/fig1_forest.tif`、`figS1_flow.tif` | 600 dpi LZW，投稿用 |
@@ -71,26 +77,25 @@ PDF、可编辑表格 docx、600 dpi 图 TIFF。
 
 > 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
 > 下载这个 zip：
-> https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip
-> 解压后顶层目录名已经是 charls-sarcopenia-replication，不用改名；
+> https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip
+> 解压后把顶层目录 charls-sarcopenia-replication-main 改名为 charls-sarcopenia-replication。
 > 移到 WorkBuddy 技能目录（按你所在系统判断：macOS/Linux 是 `~/.workbuddy/skills/`，
 > Windows 是 `%USERPROFILE%\.workbuddy\skills\`），确认该目录下直接有 `SKILL.md`，
 > 最后告诉我装好了。
 
 你需要做的：
 
-1. 下载 `https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip`
-2. 解压。**里面只有一层目录，名字已经正确，不要改名**
+1. 下载 `https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip`
+2. 解压。将顶层目录名末尾的 `-main` 去掉。
 3. 移到 WorkBuddy 技能目录。**先判断系统再拼路径，不要照抄 Windows 路径**：
    - macOS / Linux：`~/.workbuddy/skills/`（即 `$HOME/.workbuddy/skills/`）
    - Windows：`%USERPROFILE%\.workbuddy\skills\`（即 `C://Users//<用户名>//.workbuddy//skills//`）
    - 不确定时先 `ls ~/.workbuddy` 探一下，目录存在就用它
-4. 检查 `SKILL.md` 在目录根、`scripts/` 下有 **11 个脚本**（含 `02b_supp.R`、
-   `03b_flow_chart.R`、`06_export_submission.py`）
+4. 检查 `SKILL.md` 在目录根、`scripts/` 下有 **12 个脚本**（含 `02b_supp.R`、
+   `03b_flow_chart.R`、`06_export_submission.py`、`07_check_layout.py`）
 5. 告诉用户：**关掉这个对话、新开一个**，技能才会被加载
 
-不需要 git，也不要求用户装 git。Release 的 zip 是按 tag 冻结的；想跟未发版代码走，
-才用 `main.zip`（那个解压出来带 `-main` 后缀，要多一步改名）。
+使用 main 分支的压缩包。旧 Release 不含新版排版和检查脚本。
 
 ---
 
@@ -223,6 +228,7 @@ python  <skill>/scripts/04_manuscript.py   <项目根目录>
 python  <skill>/scripts/05_render_pdf.py   <项目根目录>
 python  <skill>/scripts/05_render_pdf.py   <项目根目录> <项目根目录>/results/supplementary.json
 python  <skill>/scripts/06_export_submission.py <项目根目录>
+python  <skill>/scripts/07_check_layout.py <项目根目录>
 ```
 
 **解释器用第 0 步挑好的那个**：读 `<项目根目录>/results/python_path.txt`，

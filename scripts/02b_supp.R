@@ -148,13 +148,10 @@ add_cont3 <- function(name, va, vb, dig = 1) {
        sprintf(f, mean(vb, na.rm = TRUE), sd(vb, na.rm = TRUE)), p_cont(va, vb))
 }
 
-add_cat("Gender", d$sex, exc$sex, c(1, 2), c("Male", "Female"))
+add_cat("Gender", d$sex, exc$sex, c(2, 1), c("Female", "Male"))
 add_cont3("Age, year", d$age, exc$age)
 add_cat("Residential area", d$urban, exc$urban, c("Urban", "Rural"))
-add_cat("Education level", d$edu3, exc$edu3,
-        c("Less than middle school", "Middle school", "High school and above"))
-add_cat("PCE", as.character(d$pce_q), as.character(exc$pce_q),
-        as.character(1:4), paste0("Q", 1:4))
+add_cat("Education level", d$edu, exc$edu, levels(d$edu))
 add_cat("Marital status", d$marital2, exc$marital2, c("Married", "Other"))
 add_cat("Sleep", d$sleep_lt7, exc$sleep_lt7, c(1, 0), c("<7 h", ">=7 h"))
 add_cat("Drinking status", d$drink, exc$drink, c(0, 1), c("No", "Yes"))
@@ -162,6 +159,8 @@ add_cat("Smoking", d$smoke, exc$smoke, c(0, 1), c("No", "Yes"))
 
 add3("PA", "", "", "",
      p_cat(d$pa_raw, exc$pa_raw))
+v <- n_pct2(d$pa_raw == 0, exc$pa_raw == 0)
+add3("", "Never", v[1], v[2], "")
 pa_lv <- c("PA (0-40 y)" = "pa_0_40", "PA (41-65 y)" = "pa_41_65", "PA (>65 y)" = "pa_65p")
 for (k in names(pa_lv)) {
   v <- n_pct2(d[[pa_lv[[k]]]] == 1, exc[[pa_lv[[k]]]] == 1)

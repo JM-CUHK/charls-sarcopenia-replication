@@ -21,8 +21,8 @@ logistic 回归 → 森林图 → BMC 双栏稿件 PDF」全链路，每一步�
 ```text
 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
 下载这个 zip：
-https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip
-解压后顶层目录名已经是 charls-sarcopenia-replication，不用改名；
+https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip
+解压后把顶层目录 charls-sarcopenia-replication-main 改名为 charls-sarcopenia-replication。
 把整个目录移到 WorkBuddy 技能目录（按你所在系统判断：macOS/Linux 是 ~/.workbuddy/skills/，
 Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SKILL.md，
 最后告诉我装好了。
@@ -44,17 +44,27 @@ Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SK
 
 ### 装不上怎么办：手动上传 zip
 
-1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip)（65 KB）
-2. 解压。里面只有一层目录，名字就叫 `charls-sarcopenia-replication`，**不需要改名**
+1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip)
+2. 解压。将顶层目录改名为 `charls-sarcopenia-replication`。
 3. WorkBuddy 左侧「专家·技能·连接器」→「技能」→ 右上角「添加技能」→「上传技能」→ 把解压出来的这个目录拖进去
 
 > **为什么不能直接在对话里说"安装这个技能"？**
 > WorkBuddy 的对话安装只能在**技能市场**里检索，本仓库没有上架市场，所以搜不到。
 > 必须走上面的目录安装或 zip 上传。
 
-想跟最新代码走（而不是最近一次发版）就用 main 分支的包：
-[main.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip)——
-那个解压出来是 `charls-sarcopenia-replication-main`，要多一步改名。
+### 课堂复现与验收
+
+教学版按[参考论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC12866481/)第 5–7 页及附件重排。已有项目请从 01 重新生成两期人数，随后依次运行 02、02b、03、03b、04、05（正文和补充）、06。最终运行 `python scripts/07_check_layout.py <项目根目录>`，再逐页目检。下载时选 main，旧 Release 不含这些修改。
+
+| 输出 | 核对重点 |
+|---|---|
+| Table 1 | 34 行 × 6 列，分组人数、单位、缩进及 a–c 脚注 |
+| Table 2、S1、S2 | 各 25 行 × 6 列，Never 参照行、四个阶段各五项结局。S2 按性别和城乡分列 |
+| Table S3 | 30 行 × 4 列，教育四档，PA 五行 |
+| Fig. 1 | 双线性坐标轴、灰绿交替行、分组点形和右侧图例。区间超过 2 时显示箭头，数值列保留完整区间 |
+| Fig. S1 | 两期样本合流、右侧两组排除框，根据实际筛选步骤计算人数 |
+
+行数不含表头。森林图用正文 Table 2 的 LMP 和 Possible sarcopenia，与原图的 LMQ 和 Probable Sarcopenia 有别。仅 Ever 对比 Never，各年龄段使用该阶段未报告活动者作对照。流程图保留复现队列的五项排除原因。正文长度、字体和分页因环境而异。
 
 ### 其它安装方式
 
@@ -195,7 +205,7 @@ export CHARLS_RAW=/path/to/CHARLS
 | `results/supp_S2.csv` | 亚组分析：男/女 × 城/乡，Model 4 |
 | `results/supp_S3.csv` | 分析样本（6,635）与被排除者（890）的基线比较 |
 | `results/figS1_flow.png` / `.tif` | 队列流程图，180 mm 宽，600 dpi |
-| `results/manuscript.json` / `.pdf` | 正文 6 页，BMC 双栏版式，含页眉页码 |
+| `results/manuscript.json` / `.pdf` | 正文，BMC 双栏版式，含页眉页码 |
 | `results/supplementary.json` / `.pdf` | 补充材料 4 页：Table S1–S3 + Fig. S1，页码 S1–S4 |
 | `results/tables.docx` | 五张表的三线表可编辑版（跨页重复表头） |
 | `results/fig1_forest.tif` | 投稿用图，600 dpi LZW |

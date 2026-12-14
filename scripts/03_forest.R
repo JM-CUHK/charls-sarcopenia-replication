@@ -10,29 +10,15 @@
 
 args <- commandArgs(trailingOnly = TRUE)
 ROOT <- if (length(args) >= 1) args[1] else "F:/CHARLS/sarcopenia_replicate"
-project_plot <- file.path(ROOT, "scripts", "08_forest_plots.R")
-if (file.exists(project_plot)) {
-  if (.Platform$OS.type == "windows" && !isTRUE(l10n_info()[["UTF-8"]])) {
-    invisible(Sys.setlocale("LC_CTYPE", "English_United States.utf8"))
-  }
-  setwd(ROOT)
-  source(file.path("scripts", "08_forest_plots.R"), encoding = "UTF-8")
-  render_manuscript_forests()
-  quit(status = 0L)
-}
 suppressPackageStartupMessages({
-  library(dplyr); library(ggplot2); library(patchwork)
+  library(dplyr); library(ggplot2); library(grid)
 })
 RES  <- file.path(ROOT, "results")
 
 long <- read.csv(file.path(RES, "models_long.csv"))
 t2   <- read.csv(file.path(RES, "table2_full.csv"), check.names = FALSE)
 
-GRP_LAB <- c("0-40 y" = "PA (0\u201340)", "41-65 y" = "PA (41\u201365)",
-             ">65 y" = "PA (> 65)", "Any stage" = "PA (Ever)")
 OUT_ORD <- c("LMM", "LMP", "LMS", "Possible sarcopenia", "Sarcopenia")
-COL     <- c("0-40 y" = "#E45756", "41-65 y" = "#4C78A8",
-             ">65 y" = "#54A24B", "Any stage" = "#EECA3B")
 # figure-facing group label -> exposure key used in models_long.csv
 EXP_MAP <- c("PA (0-40 y)" = "0-40 y", "PA (41-65 y)" = "41-65 y",
              "PA (>65 y)"  = ">65 y",  "PA (Any stage)" = "Any stage")
@@ -71,86 +57,75 @@ pk <- sk %>%
   left_join(m4, by = c("exp_key" = "exposure", "outcome")) %>%
   rename(OR4 = OR, lo4 = lo, hi4 = hi)
 
-NUMS <- function(a, l, h) sprintf("%.2f (%.2f\u2013%.2f)", a, l, h)
 
-# ---------------------------------------------------------------- text column
-lab_df <- sk
-lab_df$face <- ifelse(lab_df$ind == 0, "bold", "plain")
-
-p_txt <- ggplot(lab_df, aes(y = y)) +
-  geom_text(aes(x = 0, label = lab, fontface = face), hjust = 0, size = 2.62,
-            family = "serif") +
-  geom_text(aes(x = 1, label = as.character(n)), hjust = 1, size = 2.62, family = "serif") +
-  annotate("text", x = 1, y = max(lab_df$y) + 1.15, label = "N", hjust = 1,
-           size = 2.62, fontface = "bold", family = "serif") +
-  annotate("text", x = 0, y = max(lab_df$y) + 1.15, label = "Group", hjust = 0,
-           size = 2.62, fontface = "bold", family = "serif") +
-  scale_x_continuous(limits = c(-0.02, 1.02), expand = c(0, 0)) +
-  scale_y_continuous(limits = c(0.2, max(lab_df$y) + 1.6), expand = c(0, 0)) +
-  theme_void()
-
-# ---------------------------------------------------------------- forest panel
-YLIM <- c(0.2, max(lab_df$y) + 1.6)
-
-forest_panel <- function(df, or, lo, hi, shape, title, show_legend = FALSE) {
-  d <- df[!is.na(df[[or]]), ]
-  d$col <- d$exp_key
-  ggplot(d, aes(y = y)) +
-    geom_vline(xintercept = 1, linetype = 3, colour = "grey35", linewidth = 0.3) +
-    geom_errorbar(aes(xmin = .data[[lo]], xmax = .data[[hi]], colour = col),
-                  orientation = "y", width = 0, linewidth = 0.42) +
-    geom_point(aes(x = .data[[or]], colour = col), shape = shape, size = 1.35) +
-    scale_colour_manual(values = COL, name = "Group",
-                        labels = c("PA (0\u201340)", "PA (41\u201365)",
-                                   "PA (> 65)", "PA (Ever)")) +
-    scale_x_log10(limits = c(0.07, 3.1), breaks = c(0.5, 1, 2),
-                  labels = c("0.5", "1", "2")) +
-    scale_y_continuous(limits = YLIM, expand = c(0, 0)) +
-    labs(x = NULL, y = NULL) +
-    ggtitle(title) +
-    theme_bw(base_size = 7) +
-    theme(
-      plot.title = element_text(size = 7.0, face = "bold", hjust = 0.5,
-                                family = "serif", margin = margin(b = 1.2)),
-      panel.grid.minor = element_blank(),
-      panel.grid.major.y = element_blank(),
-      panel.grid.major.x = element_line(colour = "grey93", linewidth = 0.2),
-      axis.text.y  = element_blank(),
-      axis.ticks.y = element_blank(),
-      axis.text.x  = element_text(size = 6.0, family = "serif"),
-      panel.border = element_rect(colour = "grey30", linewidth = 0.32),
-      legend.position = if (show_legend) "right" else "none",
-      legend.title = element_text(size = 6.4, face = "bold", family = "serif"),
-      legend.text  = element_text(size = 6.0, family = "serif"),
-      legend.key.size = unit(0.24, "cm"),
-      legend.margin = margin(0, 0, 0, 0),
-      plot.margin = margin(2, 1, 2, 1)
-    )
+# Coordinates in the printed figure, with y measured from the top.
+stopifnot(nrow(sk)==25L, nrow(pk)==20L,
+          identical(pk$outcome, rep(OUT_ORD,4)),
+          identical(pk$exp_key, rep(unname(EXP_MAP),each=5)),
+          all(is.finite(as.matrix(pk[c("OR1","lo1","hi1","OR4","lo4","hi4")]))))
+cols <- c("#D90928","#084794","#009763","#FF9900")
+labs <- c("PA(0\u201340)","PA(41\u201365)","PA(65+)","PA(Ever)")
+png(file.path(RES,"fig1_forest.png"), width=7.09,height=6.13,units="in",
+    res=600,bg="white",type=if(capabilities("cairo")) "cairo" else getOption("bitmapType"))
+grid.newpage()
+pushViewport(viewport(xscale=c(0,608),yscale=c(528,0)))
+u <- function(x) unit(x,"native")
+txt <- function(x,y,s,b=FALSE,j="left",size=10) {
+  g <- textGrob(s,u(x),u(y),just=j,gp=gpar(fontfamily="sans",fontsize=size,
+                fontface=if(b) "bold" else "plain"))
+  grid.draw(g)
 }
-
-# numbers live in their own column so they can never overlap a CI bar
-nums_panel <- function(df, or, lo, hi) {
-  d <- df[!is.na(df[[or]]), ]
-  ggplot(d, aes(y = y)) +
-    geom_text(aes(x = 0, label = NUMS(d[[or]], d[[lo]], d[[hi]])),
-              hjust = 0, size = 2.0, family = "serif", colour = "grey12") +
-    scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) +
-    scale_y_continuous(limits = YLIM, expand = c(0, 0)) +
-    theme_void() +
-    theme(plot.margin = margin(2, 2, 2, 1))
+seg <- function(x,y,X,Y,col="black",lwd=1.25,lty=1)
+  grid.segments(u(x),u(y),u(X),u(Y),gp=gpar(col=col,lwd=lwd,lty=lty))
+mark <- function(x,y,k) grid.points(u(x),u(y),pch=c(15,18,15,18)[k],
+                      size=unit(5.6,"pt"),gp=gpar(col=cols[k]))
+for(i in seq(1,25,2))
+  grid.rect(u(10),u(25+19*(i-.5)),u(513),unit(19/528,"npc"),just=c("left","center"),
+            gp=gpar(fill="#EEF2F1",col=NA))
+for(y in c(3,25,500)) seg(10,y,523,y,lwd=1.9)
+txt(17,14,"Group",TRUE)
+txt(162,14,"N",TRUE,"center")
+for(m in 1:2) {
+  x <- c(188,355)[m]
+  txt(x+115,14,c("Unadjusted CI","Adjusted CI")[m],TRUE,"center")
+  seg(x+34,26,x+34,499,"#555555",1,2)
+  for(t in 0:2) {
+    seg(x+t*34,501,x+t*34,506,lwd=.8)
+    txt(x+t*34,515,t,FALSE,"center")
+  }
+  txt(x+115,34.5,"1.00(Reference)",FALSE,"center")
 }
-
-p_un  <- forest_panel(pk, "OR1", "lo1", "hi1", 15, "Unadjusted")
-p_ad  <- forest_panel(pk, "OR4", "lo4", "hi4", 18, "Adjusted", show_legend = TRUE)
-n_un  <- nums_panel(pk, "OR1", "lo1", "hi1")
-n_ad  <- nums_panel(pk, "OR4", "lo4", "hi4")
-
-fig1 <- p_txt + p_un + n_un + p_ad + n_ad +
-  plot_layout(widths = c(2.15, 1.40, 0.86, 1.62, 0.86))
-
-# authored at the final print size (180 mm text width) so the points survive
-ggsave(file.path(RES, "fig1_forest.png"), fig1,
-       width = 7.09, height = 3.50, dpi = 600, bg = "white")
+for(i in 1:25) {
+  y <- 25+19*(i-.5)
+  group <- sk$ind[i]==0
+  label <- if(i==1) "PA(Never)" else if(group) labs[match(sk$exp_key[i],EXP_MAP)] else trimws(sk$lab[i])
+  txt(if(group) 17 else 27,y,label,group,size=if(nchar(label)>17) 9.25 else 10)
+  txt(162,y,sk$n[i],FALSE,"center")
+}
+for(i in 1:20) {
+  y <- 25+19*(25.5-pk$y[i])
+  k <- match(pk$exp_key[i],EXP_MAP)
+  for(m in c(1,4)) {
+    x <- if(m==1) 188 else 355
+    a <- pk[[paste0("OR",m)]][i]
+    l <- pk[[paste0("lo",m)]][i]
+    h <- pk[[paste0("hi",m)]][i]
+    stopifnot(0<=l,l<=a,a<=h)
+    seg(x+34*min(l,2),y,x+34*min(h,2),y,cols[k])
+    if(a<=2) mark(x+34*a,y,k)
+    if(h>2) for(d in c(-2,2)) seg(x+64,y+d,x+68,y,cols[k])
+    value <- sprintf("%.2f(%.2f\u2013%.2f)",a,l,h)
+    txt(x+115,y,value,FALSE,"center",min(10,145/nchar(value)))
+  }
+}
+txt(563,220,"Group",TRUE,"center")
+for(k in 1:4) {
+  y <- 213+23*k
+  seg(527,y,541,y,cols[k])
+  mark(534,y,k)
+  txt(543,y,labs[k],size=9.3)
+}
+dev.off()
 
 # ---------------------------------------------------------------- diagnostic
 pub <- data.frame(

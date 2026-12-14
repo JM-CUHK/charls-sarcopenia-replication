@@ -77,6 +77,27 @@ def cellnum(v, which=0):
     return float(parts[which])
 
 
+def compact(value):
+    return nd(value).replace(" (", "(").replace("<", "&lt;")
+
+
+def baseline(records, columns):
+    rows, styles = [], []
+    labels = {"Age, year": "Age, Year (SD)", "Residential area": "Residential Area",
+              "Education level": "Education Level", "Marital status": "Marital Status",
+              "Drinking status": "Drinking Status", "PCE": "PCE<sup>a</sup>",
+              ">=7 h": "≥ 7 h", "<7 h": "&lt; 7 h", "PA (0-40 y)": "0–40",
+              "PA (41-65 y)": "41–65", "PA (>65 y)": "65+", "PA (Any stage)": "Ever"}
+    for r in records:
+        key = r["var"] or r["level"]
+        label = labels.get(key, nd(key))
+        if r["var"] and key != "Age, year":
+            label += ", n (%)"
+        rows.append([label, *[compact(r[c]) for c in columns], compact(r["p"])])
+        styles.append("blk" if r["var"] else "ind")
+    return rows, styles
+
+
 def main():
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("F:/CHARLS/sarcopenia_replicate")
     D = load(root)
@@ -106,36 +127,14 @@ def main():
     t1 = D["t1"]
 
     # ------------------------------------------------------------ Table 1
-    hdr1 = [
-        "Characteristic",
-        "All (n = %s)" % format(n, ","),
-        "Non-sarcopenia (n = %s)" % format(S["n_non"], ","),
-        "Possible sarcopenia (n = %s)" % format(S["n_possible"], ","),
-        "Sarcopenia (n = %s)" % format(S["n_sarc"], ","),
-        "P value",
-    ]
-    rows1, style1 = [], []
-    for r in t1:
-        cells = [r["var"] if r["var"] else r["level"],
-                 nd(r["all"]), nd(r["non"]), nd(r["poss"]), nd(r["sarc"]),
-                 (r["p"] or "").replace("<", "&lt;")]
-        if r["var"]:
-            # block header: a bare variable name, data on the level rows below
-            cells = [r["var"], "", "", "", "", (r["p"] or "").replace("<", "&lt;")]
-            style1.append("blk")
-            if r["var"] == "Age, year":
-                cells = [r["var"], nd(r["all"]), nd(r["non"]), nd(r["poss"]),
-                         nd(r["sarc"]), (r["p"] or "")]
-        else:
-            style1.append("ind")
-        if r["level"] == ">=7 h":
-            cells[0] = "\u22657 h"
-        if r["level"].startswith("Q") and not r["var"]:
-            cells[0] = r["level"]
-        rows1.append(cells)
+    hdr1 = ["Characteristics", f"All<br>(n={n})",
+            f"Non-Sarcopenia<sup>c</sup> (n={S['n_non']})",
+            f"Possible Sarcopenia<sup>c</sup><br>(n={S['n_possible']})",
+            f"Sarcopenia<sup>c</sup><br>(n={S['n_sarc']})", "P-Value<sup>b</sup>"]
+    rows1, style1 = baseline(t1, ("all", "non", "poss", "sarc"))
 
     # ------------------------------------------------------------ Table 2
-    hdr2 = ["", "N", "Model 1", "Model 2", "Model 3", "Model 4"]
+    hdr2 = ["", "N", "Model 1", "Model 2", "Model 3", "Model 4<sup>b</sup>"]
     rows2, style2 = [], []
     stage_order = ("0-40 y", "41-65 y", ">65 y", "Any stage")
     model_ns = [int(est[("M4", "Sarcopenia", stage)]["n"]) for stage in stage_order]
@@ -147,11 +146,15 @@ def main():
     for r in D["t2"]:
         lab = r["grp"] if r["grp"] else r["label"]
         if r["grp"]:
-            lab = lab.replace(")a", ")<sup>a</sup>")
+            lab = nd(lab.replace("PA (", "PA(").replace(" y)", ")")
+                     .replace("Any stage", "Ever").replace(">65", "> 65").replace(")a", ")<sup>a</sup>"))
         if lab in ("LMMc", "LMPc", "LMSc"):
             lab = lab[:-1] + "<sup>c</sup>"
-        rows2.append([lab, r["N"], r["M1"], r["M2"], r["M3"], r["M4"]])
-        style2.append("grp" if r["style"] == "grp" else "")
+        values = [compact(r[f"M{i}"]) for i in range(1, 5)]
+        if r["grp"] == "PA (Never)a":
+            values = ["1.00(Ref)"] * 4
+        rows2.append([lab, r["N"], *values])
+        style2.append("grp" if r["style"] == "grp" else "ind")
 
     # ------------------------------------------------------------ prose
     p_sarc = pair("M4", "Sarcopenia", "Any stage")
@@ -363,10 +366,9 @@ def main():
             "rows": rows1,
             "row_style": style1,
             "html": True,
-            "note": "PCE, per capita expenditure; PA, physical activity. Values are n (%) unless "
-                    "stated otherwise. P values are from the chi-square test for categorical "
-                    "variables and analysis of variance for continuous variables; for physical "
-                    "activity each level is tested against the remainder of the sample.",
+            "note": "<sup>a</sup>PCE is per capita expenditure, grouped from the lowest (Q1) to the highest (Q4) quartile."
+                    "<br><sup>b</sup>Group comparisons use chi-square tests for categories and analysis of variance for age. Each PA row compares that category with the remainder."
+                    "<br><sup>c</sup>Possible sarcopenia denotes low strength or poor performance without meeting the full definition. Sarcopenia requires low muscle mass plus low strength or poor performance.",
         },
     })
 
@@ -399,21 +401,13 @@ def main():
             "note": "CI, confidence interval; LMM, low muscle mass; LMP, low physical performance; "
                     "LMS, low muscle strength; PA, physical activity. <sup>a</sup>Age-stage groups can "
                     "overlap. Each stage is compared with all participants who did not report activity "
-                    "at that stage. PA (Never) is the reference only for PA (Any stage). "
-                    "Model 1 unadjusted; Model 2 adjusted for age and sex; "
+                    "at that stage. PA (Never) is the reference only for PA (Ever). "
+                    "<br><sup>b</sup>Model 1 unadjusted; Model 2 adjusted for age and sex; "
                     "Model 3 additionally adjusted for residence, education, per capita expenditure "
                     "and marital status; Model 4 additionally adjusted for smoking, alcohol "
-                    "consumption and sleep duration. <sup>c</sup>Components of the sarcopenia "
+                    "consumption and sleep duration.<br><sup>c</sup>Components of the sarcopenia "
                     "definition. N is the number of participants in each group of the full cohort "
-                    "(n = 6,635), or the number with the outcome. " + sample_note,
-        },
-        "figure": {
-            "label": "Fig. 1",
-            "path": "results/fig1_forest.png",
-            "caption": "Odds ratios and 95% confidence intervals for sarcopenia and related outcomes. "
-                       "Each age-stage estimate contrasts activity reported versus not reported at that "
-                       "stage; only the any-stage estimate compares ever with never reporting. "
-                       "N is the full-cohort group size, not the fitted 6,230 (Table 2).",
+                    f"(n = {n:,}), or the number with the outcome. " + sample_note,
         },
     })
 
@@ -442,12 +436,23 @@ def main():
             "active because of incipient frailty, so reverse causation would bias the estimate "
             "towards the null, as would the healthy-adopter effect by which people who exercise "
             "differ from those who do not in ways we cannot fully measure [26, 27].",
-            "Our results largely reproduce a recent analysis of the same two CHARLS waves (BMC Geriatr. 2026;26:153), with "
-            "one notable difference: that analysis reported no association for activity after 65 "
-            "years, whereas we found lower odds of sarcopenia in that group. The discrepancy is "
-            "likely to reflect small differences in the analytic sample, in the coding of education "
-            "and smoking, and in the handling of missing physical performance items rather than a "
-            "genuine difference in the underlying association. Three further limitations apply. "
+        ],
+        "figure": {
+            "label": "Fig. 1",
+            "path": "results/fig1_forest.png",
+            "caption": "Odds ratios and 95% confidence intervals for sarcopenia and related outcomes. "
+                       "Each age-stage estimate contrasts activity reported versus not reported at that "
+                       "stage; only the any-stage estimate compares ever with never reporting. "
+                       "N counts participants or cases in the full cohort. Squares and diamonds identify PA groups. Arrows mark intervals extending beyond 2. Adjusted estimates use Model 4 (Table 2).",
+        },
+    })
+
+    sections.append({
+        "heading": "",
+        "paras": [
+            "Differences in cohort selection, education and smoking categories, and missing data "
+            "may contribute to differences between these estimates and those in the original study "
+            "(BMC Geriatr. 2026, 26, 153). Three limitations apply. "
             "First, physical activity was self-reported retrospectively, so recall bias and "
             "misclassification of the life stage are possible. Second, both exposure and outcome "
             "were ascertained at a single point, which precludes causal inference and leaves reverse "
@@ -529,10 +534,12 @@ def build_supplementary(root, article_title, hdr2, rows2, style2, sample_note):
     raw2 = read_csv(s2_csv)
     hdr_s2 = ["", "N", "Male", "Female", "Urban", "Rural"]
     rows_s2, style_s2 = [], []
+    if [(r["grp"], r["label"]) for r in raw2] != [(r["grp"], r["label"]) for r in read_csv(res / "table2_full.csv")]:
+        raise ValueError("Table S2 order differs from Table 2. Re-run 02b_supp.R.")
     for i, r in enumerate(raw2):
-        lab = rows2[i][0] if i < len(rows2) else r["label"]
-        rows_s2.append([lab, r["N"], r["Male"], r["Female"], r["Urban"], r["Rural"]])
-        style_s2.append(style2[i] if i < len(style2) else "")
+        lab = rows2[i][0].replace("> 65", "65+")
+        rows_s2.append([lab, r["N"], *[("NA<sup>d</sup>" if r[k] == "NAd" else compact(r[k])) for k in ("Male", "Female", "Urban", "Rural")]])
+        style_s2.append(style2[i] if i < len(style2) else "ind")
 
     # ---- Table S3: analytic vs excluded ------------------------------------
     raw3 = read_csv(res / "supp_S3.csv")
@@ -542,33 +549,27 @@ def build_supplementary(root, article_title, hdr2, rows2, style2, sample_note):
         js = json.loads(smry.read_text(encoding="utf-8"))
         n_an = format(js["n_analyzed"], ",")
         n_ex = format(js["n_excluded"], ",")
-    hdr_s3 = ["Characteristic",
-              "Analytic sample (n = %s)" % n_an if n_an else "Analytic sample",
-              "Excluded (n = %s)" % n_ex if n_ex else "Excluded",
-              "P value"]
-    rows_s3, style_s3 = [], []
-    for r in raw3:
-        if r["var"]:
-            rows_s3.append(["<b>%s</b>" % r["var"], r["analyze"], r["excluded"], r["p"]])
-            style_s3.append("grp")
-        else:
-            rows_s3.append(["&nbsp;&nbsp;%s" % r["level"], r["analyze"], r["excluded"], r["p"]])
-            style_s3.append("")
+    hdr_s3 = ["Characteristics",
+              "Analytic sample<br>(n=%s)" % n_an if n_an else "Analytic sample",
+              "Excluded sample<br>(n=%s)" % n_ex if n_ex else "Excluded",
+              "P-Value<sup>b</sup>"]
+    if len(raw3) != 30:
+        raise ValueError("Expected 30 S3 rows. Re-run 02b_supp.R.")
+    rows_s3, style_s3 = baseline(raw3, ("analyze", "excluded"))
 
     sections = [
         {"heading": "", "table": {
             "label": "Table S1",
             "caption": "Associations between physical activity across life stages and odds of "
                        "sarcopenia and related outcomes",
-            "header": hdr2, "rows": rows_s1, "row_style": style2, "html": True,
+            "header": ["", "N"] + [f"Model {i}<sup>b</sup>" for i in range(1, 5)], "rows": rows_s1, "row_style": style2, "html": True,
             "note": "CI, confidence interval; LMM, low muscle mass; LMP, low physical performance; "
                     "LMS, low muscle strength; PA, physical activity. <sup>a</sup>Age-stage groups "
                     "can overlap; each stage is compared with participants who did not report "
-                    "activity at that stage, and PA (Never) is the reference only for PA (Any "
-                    "stage). <sup>b</sup>Model 1 unadjusted; Model 2 adjusted for age and sex; "
+                    "activity at that stage, and PA (Never) is the reference only for PA (Ever). <sup>b</sup>Model 1 unadjusted; Model 2 adjusted for age and sex; "
                     "Model 3 additionally adjusted for residence, education, per capita "
                     "expenditure and marital status; Model 4 additionally adjusted for smoking, "
-                    "alcohol consumption and sleep duration. <sup>c</sup>Components of the "
+                    "alcohol consumption and sleep duration.<br><sup>c</sup>Components of the "
                     "sarcopenia definition. " + sample_note,
         }},
         {"heading": "", "table": {
@@ -581,7 +582,7 @@ def build_supplementary(root, article_title, hdr2, rows2, style2, sample_note):
                     "LMS, low muscle strength; PA, physical activity. All estimates are from "
                     "Model 4. <sup>a</sup>Age-stage groups can overlap; each stage is compared "
                     "with participants who did not report activity at that stage, and PA (Never) "
-                    "is the reference only for PA (Any stage). <sup>c</sup>Components of the "
+                    "is the reference only for PA (Ever). <sup>c</sup>Components of the "
                     "sarcopenia definition. <sup>d</sup>Too few participants in this subgroup to "
                     "fit the model.",
         }},
@@ -590,9 +591,8 @@ def build_supplementary(root, article_title, hdr2, rows2, style2, sample_note):
             "caption": "Baseline characteristics of the analytic sample and of participants "
                        "excluded for missing data",
             "header": hdr_s3, "rows": rows_s3, "row_style": style_s3, "html": True,
-            "note": "PCE, per capita expenditure; PA, physical activity. Values are n (%) unless "
-                    "stated otherwise. <sup>a</sup>PCE is divided into quartiles of the analytic "
-                    "sample, Q1 being the lowest quarter. <sup>b</sup>P values are from the "
+            "note": "PA, physical activity. The PA test compares ever with never. "
+                    "<sup>b</sup>P values are from the "
                     "chi-square test for categorical variables and Welch's t-test for continuous "
                     "variables.",
         }},

@@ -105,11 +105,11 @@ def render_table(t):
 
     note = '<div class="tblnote">%s</div>' % t["note"] if t.get("note") else ""
     return (
-        '<div class="span tblwrap">'
-        '<div class="cap">%s&nbsp;&nbsp;%s</div>'
+        '<div class="span tblwrap" data-table="%s">'
+        '<div class="cap"><b>%s</b>&nbsp;&nbsp;%s</div>'
         '<table class="three-line"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>'
         "%s</div>"
-    ) % (esc(t["label"]), t["caption"], head, "".join(body), note)
+    ) % (esc(t["label"]), esc(t["label"]), t["caption"], head, "".join(body), note)
 
 
 def render_figure(f):
@@ -120,7 +120,7 @@ def render_figure(f):
     return (
         '<div class="span figwrap">'
         '<img src="%s">'
-        '<div class="cap">%s&nbsp;&nbsp;%s</div></div>'
+        '<div class="cap"><b>%s</b>&nbsp;&nbsp;%s</div></div>'
     ) % (uri, esc(f["label"]), f["caption"])
 
 

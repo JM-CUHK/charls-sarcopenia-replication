@@ -172,6 +172,8 @@ d <- exp14 %>% inner_join(si15, by = "ID") %>% left_join(bm, by = "ID") %>%
   left_join(demo %>% rename(sex = ba000_w2_3, byr = ba004_w3_1), by = "ID") %>%
   mutate(sex = as.numeric(sex), age = 2015 - as.numeric(byr))
 
+write.csv(data.frame(wave=c(2014,2015), n=c(n_distinct(exp14$ID), n_distinct(si15$ID))),
+          file.path(RES, "survey_counts.csv"), row.names=FALSE)
 flow <- data.frame(step = character(), n = integer())
 rec <- function(lbl, df) {
   flow <<- rbind(flow, data.frame(step = lbl, n = nrow(df)))

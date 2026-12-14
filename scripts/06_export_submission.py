@@ -34,6 +34,7 @@ SUP = {"a": "\u1d43", "b": "\u1d47", "c": "\u1d9c", "d": "\u1d48", "e": "\u1d49"
 def plain(s):
     """Turn the tiny bit of inline HTML used in the tables into plain text."""
     s = re.sub(r"<sup>([a-zA-Z])</sup>", lambda m: SUP.get(m.group(1), m.group(1)), s or "")
+    s = s.replace("<br>", "\n")
     s = s.replace("&nbsp;", " ").replace("<b>", "").replace("</b>", "")
     s = re.sub(r"<[^>]+>", "", s)
     return html.unescape(s)
@@ -78,7 +79,7 @@ def add_table(doc, spec, first):
     r.bold = True
     r.font.size = Pt(9)
     r2 = p.add_run(plain(spec["caption"]))
-    r2.bold = True
+    r2.bold = False
     r2.font.size = Pt(9)
 
     header = [plain(h) for h in spec["header"]]
@@ -86,17 +87,13 @@ def add_table(doc, spec, first):
     styles = spec.get("row_style") or [""] * len(rows)
     t = doc.add_table(rows=1, cols=len(header))
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    t.autofit = True
+    t.autofit = False
     set_tbl_borders(t)
-    # keep the table inside the 180 mm text column whatever Word decides
-    tblPr = t._tbl.tblPr
-    w = OxmlElement("w:tblW")
-    w.set(qn("w:type"), "pct")
-    w.set(qn("w:w"), "5000")
-    tblPr.append(w)
-    layout = OxmlElement("w:tblLayout")
-    layout.set(qn("w:type"), "autofit")
-    tblPr.append(layout)
+    widths = ([42, 22, 43, 36, 24, 13] if spec["label"] == "Table 1" else
+              [41, 16, 31, 31, 31, 30] if len(header) == 6 else [55, 49, 49, 27])
+    for col, width in zip(t.columns, widths):
+        col.width = Mm(width)
+        col.cells[0].width = Mm(width)
 
     hdr = t.rows[0]
     # repeat the header when a long table breaks across pages
@@ -109,7 +106,7 @@ def add_table(doc, spec, first):
         par.paragraph_format.space_after = Pt(1)
         par.paragraph_format.space_before = Pt(1)
         if i:
-            par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            par.alignment = WD_ALIGN_PARAGRAPH.LEFT
         run = par.add_run(h)
         run.bold = True
         run.font.size = Pt(7.5)
@@ -124,11 +121,11 @@ def add_table(doc, spec, first):
             par.paragraph_format.space_after = Pt(0.5)
             par.paragraph_format.space_before = Pt(0.5)
             if i:
-                par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                par.alignment = WD_ALIGN_PARAGRAPH.LEFT
             run = par.add_run(plain(val))
             run.font.size = Pt(7.5)
-            if st == "grp":
-                run.bold = True
+            if not i and st == "ind":
+                par.paragraph_format.left_indent = Mm(3)
 
     if spec.get("note"):
         pn = doc.add_paragraph()
@@ -158,14 +155,17 @@ def main():
 
     doc = Document()
     st = doc.styles["Normal"]
-    st.font.name = "Times New Roman"
+    st.font.name = "Arial"
     st.font.size = Pt(9)
     st.element.rPr.rFonts.set(qn("w:eastAsia"), "SimSun")
     for s in doc.sections:
+        s.page_width, s.page_height = Mm(210), Mm(297)
         s.left_margin = s.right_margin = Mm(15)
         s.top_margin = s.bottom_margin = Mm(15)
 
     for i, spec in enumerate(specs):
+        if i:
+            doc.add_page_break()
         add_table(doc, spec, first=(i == 0))
 
     out = res / "tables.docx"
