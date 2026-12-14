@@ -1,6 +1,6 @@
 # charls-sarcopenia-replication
 
-复现 **CHARLS 生命历程体力活动 × 老年肌少症** 横断面研究的 WorkBuddy Skill。
+复现 **CHARLS 生命历程体力活动 × 老年肌少症** 横断面研究的 Codex / WorkBuddy Skill。
 
 对应原文：Huang Y, Wang Q, Wang G, et al. *Cross-sectional associations between physical
 activity and sarcopenia at different life stages: evidence from CHARLS.*
@@ -9,7 +9,7 @@ activity and sarcopenia at different life stages: evidence from CHARLS.*
 从 2014 生命历程问卷 + 2015 体检数据出发，走完「人群筛选 → AWGS 2019 判定 → 逐步调整
 logistic 回归 → 森林图 → BMC 双栏稿件 PDF」全链路，每一步都有可重跑脚本和自检断言。
 
-> **只想先装上试试？** 看下一节「安装」，复制那段话发给 WorkBuddy 就行——不用命令行，
+> **只想先装上试试？** 看下一节「安装」，复制那段话发给 Codex 或 WorkBuddy 就行——不用命令行，
 > 不用 git，不用装任何东西。数据另说（见「前置条件」）。
 
 ---
@@ -19,16 +19,16 @@ logistic 回归 → 森林图 → BMC 双栏稿件 PDF」全链路，每一步�
 ### 第 1 步：复制下面这段话
 
 ```text
-请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
+请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成当前应用的技能，已有旧版时更新同名目录，保留个人配置和数据。
 下载这个 zip：
-https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip
-解压后把顶层目录 charls-sarcopenia-replication-main 改名为 charls-sarcopenia-replication。
-把整个目录移到 WorkBuddy 技能目录（按你所在系统判断：macOS/Linux 是 ~/.workbuddy/skills/，
-Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SKILL.md，
+https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip
+解压后保留顶层目录 charls-sarcopenia-replication。
+安装到当前应用的用户技能目录。Codex 用 ~/.agents/skills/，WorkBuddy 用 ~/.workbuddy/skills/。
+确认 charls-sarcopenia-replication/SKILL.md 和 scripts/07_check_layout.py 存在。
 最后告诉我装好了。
 ```
 
-### 第 2 步：粘贴到一个新的 WorkBuddy 对话里，发送
+### 第 2 步：粘贴到一个新的 Codex 或 WorkBuddy 对话里，发送
 
 它会自己完成下载 → 解压 → 放到位 → 校验。
 **你不需要打开 PowerShell，不需要装 git，也不需要手动改名。**
@@ -38,15 +38,15 @@ Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SK
 技能清单是在会话初始化时注入的。装完这个对话里点名也能用，但**新开一个**才能让它
 按语义自动匹配（你说「开始CHARLS分析」它就自己接上）。
 
-装好后这样用：说一句「开始CHARLS分析」即可。
+装好后新开对话，发送 **开始CHARLS分析**。Codex 如未自动匹配，可输入 `$charls-sarcopenia-replication 开始CHARLS分析`。
 
 ---
 
 ### 装不上怎么办：手动上传 zip
 
-1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip)
-2. 解压。将顶层目录改名为 `charls-sarcopenia-replication`。
-3. WorkBuddy 左侧「专家·技能·连接器」→「技能」→ 右上角「添加技能」→「上传技能」→ 把解压出来的这个目录拖进去
+1. 下载：[charls-sarcopenia-replication.zip](https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip)
+2. 解压。保留顶层目录 `charls-sarcopenia-replication`。
+3. Codex 用户将该目录放进 `~/.agents/skills/`，新开对话。WorkBuddy 用户在左侧「专家·技能·连接器」→「技能」→ 右上角「添加技能」→「上传技能」→ 把解压出来的这个目录拖进去
 
 > **为什么不能直接在对话里说"安装这个技能"？**
 > WorkBuddy 的对话安装只能在**技能市场**里检索，本仓库没有上架市场，所以搜不到。
@@ -54,7 +54,7 @@ Windows 是 %USERPROFILE%\.workbuddy\skills\），确认该目录下直接有 SK
 
 ### 课堂复现与验收
 
-教学版按[参考论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC12866481/)第 5–7 页及附件重排。已有项目请从 01 重新生成两期人数，随后依次运行 02、02b、03、03b、04、05（正文和补充）、06。最终运行 `python scripts/07_check_layout.py <项目根目录>`，再逐页目检。下载时选 main，旧 Release 不含这些修改。
+教学版按[参考论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC12866481/)第 5–7 页及附件重排。已有项目请从 01 重新生成两期人数，随后依次运行 02、02b、03、03b、04、05（正文和补充）、06。最终运行 `python scripts/07_check_layout.py <项目根目录>`，再逐页目检。请使用 v1.2.0 或更新版本。
 
 | 输出 | 核对重点 |
 |---|---|
@@ -83,7 +83,7 @@ git clone https://github.com/JM-CUHK/charls-sarcopenia-replication.git \
 
 | 依赖 | 说明 |
 |---|---|
-| WorkBuddy 桌面端 | 运行 skill 的宿主 |
+| Codex 或 WorkBuddy | 运行 skill 的宿主 |
 | R ≥ 4.4 | 需 `haven`、`dplyr`、`tidyr`、`ggplot2`、`patchwork` |
 | Python ≥ 3.9 + PyMuPDF | `pip install pymupdf`，用于渲染 PDF 与加页眉页码 |
 | Chrome 或 Edge | 无头打印 HTML → PDF |
@@ -96,7 +96,7 @@ git clone https://github.com/JM-CUHK/charls-sarcopenia-replication.git \
 
 ## 使用
 
-在 WorkBuddy 对话里说「开始CHARLS分析」，或直接跑脚本：
+在 Codex 或 WorkBuddy 对话里说「开始CHARLS分析」，或直接跑脚本：
 
 ```bash
 # 在项目根目录执行，默认 F:/CHARLS/sarcopenia_replicate，可传参覆盖
@@ -166,7 +166,7 @@ export CHARLS_RAW=/path/to/CHARLS
 全都没命中时会给出明确的报错，告诉你该设哪个变量。
 **换机器只需设一次 `CHARLS_RAW`，不用改任何一行代码。**
 
-上面那段 `setx` / `export` 是给你自己看原理的；用 WorkBuddy 时不用敲，它会替你做。
+上面那段 `setx` / `export` 是给你自己看原理的；用 Codex 或 WorkBuddy 时不用敲，它会替你做。
 
 ---
 
@@ -238,7 +238,7 @@ export CHARLS_RAW=/path/to/CHARLS
 
 | 项 | 情况 |
 |---|---|
-| 技能目录 | macOS/Linux `~/.workbuddy/skills/`；Windows `%USERPROFILE%\.workbuddy\skills\` |
+| 技能目录 | Codex `~/.agents/skills/`，WorkBuddy macOS/Linux `~/.workbuddy/skills/`；Windows `%USERPROFILE%\.workbuddy\skills\` |
 | 浏览器 | 自动探 Chrome / Edge / Chromium 的 11 个常见位置；都不在就用 `CHROME_PATH` 指定 |
 | PDF 字体 | 模板优先 `"Times New Roman", Times, serif`。系统没装 Times 时浏览器会回退到 Liberation Serif / DejaVu Serif，**文字能出，但行宽会轻微变化，页数可能差 1 页** |
 

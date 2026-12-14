@@ -1,7 +1,6 @@
 ---
 name: charls-sarcopenia-replication
 description: 复现 CHARLS 生命历程体力活动与老年肌少症的横断面研究（BMC Geriatrics 2026;26:153）。当用户要求用 CHARLS 数据做"体力活动×肌少症"复现、按 AWGS 2019 判定肌少症、构建 4 暴露×5 结局×4 模型的逐步调整 logistic 回归、画森林图，或要产出 BMC 双栏版式的英文稿件 PDF、补充材料（Table S1–S3、Fig. S1）、投稿用 docx/TIFF 时使用。入口语：**「开始CHARLS分析」**（用户这样说就从头开始走这套流程）。触发词：开始CHARLS分析、开始 CHARLS 分析、CHARLS 肌少症复现、生命历程体力活动、AWGS 2019、sarcopenia replication、BMC Geriatrics 版式、数据预览。
-agent_created: true
 ---
 
 # CHARLS 生命历程体力活动 × 肌少症复现
@@ -73,29 +72,26 @@ PDF、可编辑表格 docx、600 dpi 图 TIFF。
 
 ## 二、安装（用户只需要复制一句话发给你）
 
-用户把下面这段贴进任意一个新对话，你（WorkBuddy）负责执行：
+用户把下面这段贴进任意一个新对话，你（Codex 或 WorkBuddy）负责执行：
 
-> 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成 WorkBuddy 技能：
+> 请把 https://github.com/JM-CUHK/charls-sarcopenia-replication 装成当前应用的技能，已有旧版时更新同名目录，保留个人配置和数据。
 > 下载这个 zip：
-> https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip
-> 解压后把顶层目录 charls-sarcopenia-replication-main 改名为 charls-sarcopenia-replication。
-> 移到 WorkBuddy 技能目录（按你所在系统判断：macOS/Linux 是 `~/.workbuddy/skills/`，
-> Windows 是 `%USERPROFILE%\.workbuddy\skills\`），确认该目录下直接有 `SKILL.md`，
+> https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip
+> 解压后保留顶层目录 charls-sarcopenia-replication。
+安装到当前应用的用户技能目录。Codex 用 ~/.agents/skills/，WorkBuddy 用 ~/.workbuddy/skills/。
+> 确认 charls-sarcopenia-replication/SKILL.md 和 scripts/07_check_layout.py 存在。
 > 最后告诉我装好了。
 
 你需要做的：
 
-1. 下载 `https://github.com/JM-CUHK/charls-sarcopenia-replication/archive/refs/heads/main.zip`
-2. 解压。将顶层目录名末尾的 `-main` 去掉。
-3. 移到 WorkBuddy 技能目录。**先判断系统再拼路径，不要照抄 Windows 路径**：
-   - macOS / Linux：`~/.workbuddy/skills/`（即 `$HOME/.workbuddy/skills/`）
-   - Windows：`%USERPROFILE%\.workbuddy\skills\`（即 `C://Users//<用户名>//.workbuddy//skills//`）
-   - 不确定时先 `ls ~/.workbuddy` 探一下，目录存在就用它
+1. 下载 `https://github.com/JM-CUHK/charls-sarcopenia-replication/releases/latest/download/charls-sarcopenia-replication.zip`
+2. 解压并保留顶层目录 `charls-sarcopenia-replication`。
+3. 根据当前宿主选择用户目录，Codex 用 `~/.agents/skills/`，WorkBuddy 用 `~/.workbuddy/skills/`。Windows 的 `~` 指用户主目录。升级时覆盖同名技能文件，保留本地配置和数据。
 4. 检查 `SKILL.md` 在目录根、`scripts/` 下有 **12 个脚本**（含 `02b_supp.R`、
    `03b_flow_chart.R`、`06_export_submission.py`、`07_check_layout.py`）
 5. 告诉用户：**关掉这个对话、新开一个**，技能才会被加载
 
-使用 main 分支的压缩包。旧 Release 不含新版排版和检查脚本。
+使用 v1.2.0 或更新版本。
 
 ---
 
@@ -134,7 +130,7 @@ Rscript <skill>/scripts/prep_data.R <项目根目录>
 | CHARLS 数据 | 这是**唯一无法代为解决**的。告诉用户：数据由北京大学国家发展研究院管理，需自行申请并同意使用协议；拿到后设 `CHARLS_RAW` 指向解压目录，或把路径告诉你，你来设 |
 | R 未安装 | 给 `https://cran.r-project.org/bin/windows/base/` 链接，说"装完回来说一声"，不要讲 PATH |
 | R 包缺失 | 你直接跑 `install.packages()`，装完继续 |
-| Python / PyMuPDF | 优先用 WorkBuddy 自带 Python；缺 PyMuPDF 就 `pip install pymupdf` |
+| Python / PyMuPDF | 优先用当前应用可用的 Python；缺 PyMuPDF 就 `pip install pymupdf` |
 | Chrome / Edge | 只影响最后出 PDF，前五步照常。帮用户找已装的浏览器，或用 `CHROME_PATH` 指定 |
 
 ### 3.4 停下来
